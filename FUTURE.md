@@ -400,7 +400,8 @@ Audit status:
 
 - smaller template correctness fixes have landed:
   - `html_fancy_defs.html` now uses `isinstance(k, str)`
-  - `html_fancy.tpl` now keeps `"Host overview"` consistent with the scroll JS
+  - `html_fancy.tpl` now keeps the branded `Ansible-CMDB-ng` header stable
+    instead of rewriting it while scrolling
 - `ansiblecmdb_ng.presenter` now centralizes summary-report presentation
   helpers for:
   - default summary columns
@@ -570,10 +571,11 @@ Audit status:
   - responsive adjustments for narrower screens
 - the shared HTML overview experience now also has stronger ergonomics and
   atmosphere:
-  - a subtle non-logo background texture
+  - a darker portal-inspired overview surface with light table text
   - striped overview rows for scanability
   - more polished search/filter pill styling and focus treatment
   - mobile-friendly search input sizing
+  - branded header status text for rendered entry counts
 - the host overview card no longer reuses DataTables' generated wrapper ID, and
   wide all-columns table views now stay contained within the styled surface via
   horizontal scrolling instead of visually spilling past the border treatment
@@ -591,6 +593,8 @@ Audit status:
 - the `Shown columns` control deck now stays pinned beneath the report header
   while scrolling, which keeps wide-table column toggles available in the same
   visual space as the overview
+- the overview title bar now stays branded as `Ansible-CMDB-ng`, while the
+  section headings use normal title case instead of full uppercase styling
 - the old patterned light framing around the overview has been replaced with a
   solid navy/steel-blue treatment closer to the Django portal reference palette,
   including the space between the fixed header and the overview card

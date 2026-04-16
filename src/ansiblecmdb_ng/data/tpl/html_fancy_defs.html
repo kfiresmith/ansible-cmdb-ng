@@ -209,8 +209,12 @@ def static_asset_text(data_dir, *parts):
         --whoi-steel-900: #17385D;
         --whoi-steel-800: #244F78;
         --whoi-steel-700: #2F5F8A;
-        --whoi-panel: rgba(245, 249, 252, 0.97);
+        --whoi-panel: rgba(4, 30, 66, 0.82);
+        --whoi-panel-strong: rgba(4, 30, 66, 0.92);
         --whoi-panel-soft: rgba(17, 43, 74, 0.74);
+        --whoi-text-light: rgba(255, 255, 255, 0.94);
+        --whoi-text-muted: rgba(230, 231, 232, 0.88);
+        --whoi-line-light: rgba(255, 255, 255, 0.14);
         --whoi-gray-700: #53565A;
         --whoi-gray-400: #BBBCBC;
         --whoi-gray-200: #E6E7E8;
@@ -274,11 +278,10 @@ def static_asset_text(data_dir, *parts):
       header h1 {
         float: left;
         line-height: 32px;
-        font-family: var(--font-brand-display);
-        font-size: 1.65rem;
+        font-family: var(--font-brand-sans);
+        font-size: 1.55rem;
         font-weight: 800;
-        letter-spacing: 0.02em;
-        text-transform: uppercase;
+        letter-spacing: 0.01em;
       }
 
       header #clear_settings {
@@ -301,6 +304,14 @@ def static_asset_text(data_dir, *parts):
         float: right;
         line-height: 32px;
         font-size: 0.85rem;
+      }
+
+      header #overview_status {
+        float: right;
+        line-height: 32px;
+        font-size: 0.85rem;
+        margin-right: 12px;
+        color: rgba(255, 255, 255, 0.82);
       }
 
       header #top {
@@ -356,11 +367,10 @@ def static_asset_text(data_dir, *parts):
       #col_toggles h2,
       #host_overview h2 {
         display: block;
-        font-family: var(--font-brand-display);
-        font-size: 1.45rem;
+        font-family: var(--font-brand-sans);
+        font-size: 1.2rem;
         font-weight: 700;
-        letter-spacing: 0.02em;
-        text-transform: uppercase;
+        letter-spacing: 0.01em;
         color: var(--whoi-white);
       }
 
@@ -406,12 +416,13 @@ def static_asset_text(data_dir, *parts):
       }
 
       #host_overview_shell {
+        --host-overview-sticky-top: 0px;
         --host-overview-scrollbar-offset: 0px;
         margin-top: 24px;
         margin-left: 0;
         padding: 18px 18px 8px 18px;
         background: var(--whoi-panel);
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        border: 1px solid var(--whoi-line-light);
         border-radius: 20px;
         box-shadow: 0 18px 40px rgba(4, 30, 66, 0.18);
         max-width: 100%;
@@ -421,14 +432,14 @@ def static_asset_text(data_dir, *parts):
       #host_overview_top_scroller {
         display: none;
         position: sticky;
-        top: 0;
-        z-index: 8;
+        top: var(--host-overview-sticky-top);
+        z-index: 16;
         overflow-x: auto;
         overflow-y: hidden;
         margin-bottom: 14px;
         padding-bottom: 6px;
-        background: rgba(234, 241, 247, 0.98);
-        border-bottom: 1px solid rgba(36, 79, 120, 0.18);
+        background: rgba(4, 30, 66, 0.98);
+        border-bottom: 1px solid var(--whoi-line-light);
         -webkit-overflow-scrolling: touch;
       }
 
@@ -451,29 +462,29 @@ def static_asset_text(data_dir, *parts):
       }
 
       #host_overview tbody tr:nth-child(even) {
-        background-color: rgba(230, 231, 232, 0.22);
+        background-color: rgba(255, 255, 255, 0.03);
       }
 
       #host_overview tr {
-        border-bottom: 1px solid rgba(187, 188, 188, 0.35);
+        border-bottom: 1px solid var(--whoi-line-light);
       }
 
       #host_overview tr:hover {
-        background-color: rgba(0, 169, 224, 0.06);
+        background-color: rgba(0, 169, 224, 0.10);
       }
 
       #host_overview thead th {
         position: sticky;
-        top: var(--host-overview-scrollbar-offset);
-        z-index: 5;
+        top: calc(var(--host-overview-sticky-top) + var(--host-overview-scrollbar-offset));
+        z-index: 15;
         text-align: left;
-        color: var(--whoi-navy);
+        color: var(--whoi-text-light);
         padding: 16px 28px 10px 16px;
-        border-bottom: 2px solid rgba(0, 105, 177, 0.18);
+        border-bottom: 2px solid rgba(255, 255, 255, 0.16);
         font-weight: 700;
         cursor: pointer;
-        background: rgba(244, 250, 252, 0.98);
-        box-shadow: 0 8px 18px rgba(4, 30, 66, 0.06);
+        background: rgba(23, 56, 93, 0.98);
+        box-shadow: 0 10px 18px rgba(4, 30, 66, 0.22);
       }
 
       #host_overview thead th::after {
@@ -483,7 +494,7 @@ def static_asset_text(data_dir, *parts):
         top: 50%;
         transform: translateY(-50%);
         font-size: 0.9rem;
-        color: rgba(0, 105, 177, 0.48);
+        color: rgba(230, 231, 232, 0.6);
       }
 
       #host_overview thead th.sorting_desc::after {
@@ -504,36 +515,37 @@ def static_asset_text(data_dir, *parts):
 
       #host_overview thead th:first-child {
         z-index: 6;
-        background: rgba(244, 250, 252, 0.98);
-        box-shadow: 12px 0 18px rgba(4, 30, 66, 0.06);
+        background: rgba(12, 42, 74, 0.98);
+        box-shadow: 12px 0 18px rgba(4, 30, 66, 0.22);
       }
 
       #host_overview tbody td {
-        color: var(--whoi-gray-700);
+        color: var(--whoi-text-light);
         padding: 10px 12px;
         vertical-align: middle;
+        background: transparent;
       }
 
       #host_overview tbody td:first-child {
         z-index: 2;
-        background: rgba(255, 255, 255, 0.98);
-        box-shadow: 12px 0 18px rgba(4, 30, 66, 0.04);
-        color: var(--whoi-navy);
+        background: rgba(8, 33, 61, 0.98);
+        box-shadow: 12px 0 18px rgba(4, 30, 66, 0.16);
+        color: var(--whoi-white);
         font-size: 1.02rem;
         font-weight: 700;
         letter-spacing: 0.01em;
       }
 
       #host_overview tbody tr:nth-child(even) td:first-child {
-        background-color: rgba(241, 246, 249, 0.98);
+        background-color: rgba(10, 39, 69, 0.98);
       }
 
       #host_overview tr:hover td:first-child {
-        background-color: rgba(232, 245, 250, 0.98);
+        background-color: rgba(12, 47, 83, 0.98);
       }
 
       #host_overview tbody a {
-        color: var(--whoi-blue);
+        color: var(--whoi-bright);
       }
 
       #host_overview tbody td:first-child a {
@@ -543,7 +555,7 @@ def static_asset_text(data_dir, *parts):
 
       #host_overview_tbl_filter {
         float: right;
-        color: var(--whoi-gray-700);
+        color: var(--whoi-text-muted);
         padding-bottom: 24px;
         font-weight: 600;
       }
@@ -552,30 +564,30 @@ def static_asset_text(data_dir, *parts):
         margin-left: 12px;
         min-width: 240px;
         padding: 8px 12px;
-        border: 1px solid rgba(187, 188, 188, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.16);
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.92);
-        color: var(--whoi-navy);
-        box-shadow: inset 0 1px 2px rgba(4, 30, 66, 0.05);
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--whoi-white);
+        box-shadow: inset 0 1px 2px rgba(4, 30, 66, 0.16);
       }
 
       #host_overview_tbl_filter label input:focus {
         outline: none;
         border-color: rgba(0, 169, 224, 0.8);
         box-shadow:
-          0 0 0 3px rgba(0, 169, 224, 0.14),
-          inset 0 1px 2px rgba(4, 30, 66, 0.05);
+          0 0 0 3px rgba(0, 169, 224, 0.18),
+          inset 0 1px 2px rgba(4, 30, 66, 0.16);
       }
 
       #host_overview_tbl_filter #filter_link a {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        color: var(--whoi-navy);
+        color: var(--whoi-white);
         padding: 5px 12px;
-        border: 1px solid rgba(0, 105, 177, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 999px;
-        background-color: rgba(0, 169, 224, 0.06);
+        background-color: rgba(255, 255, 255, 0.08);
       }
 
       #host_overview_tbl_filter #filter_link a::before {
@@ -586,6 +598,7 @@ def static_asset_text(data_dir, *parts):
 
       #host_overview_tbl_info {
         margin-top: 16px;
+        display: none;
         color: var(--whoi-gray-400);
         font-size: 0.86rem;
       }
@@ -814,6 +827,7 @@ def static_asset_text(data_dir, *parts):
         }
 
         header h1,
+        header #overview_status,
         header #generated,
         header #clear_settings {
           float: none;
@@ -822,6 +836,7 @@ def static_asset_text(data_dir, *parts):
           margin-left: 0;
         }
 
+        header #overview_status,
         header #generated,
         header #clear_settings {
           margin-top: 10px;
@@ -903,6 +918,7 @@ def static_asset_text(data_dir, *parts):
     <h1>${title}</h1>
     <span id="top"><a href="#">Back to top</a></span>
     <span id="clear_settings"><a href="javascript:window.localStorage.clear('columnVisibility'); location.reload();" title="If things are acting weird, press this button">Clear settings</a></span> 
+    <span id="overview_status"></span>
     <span id="generated">Generated on <span class="detail">${datetime.datetime.now().strftime('%c')}</span> by <span class="detail">${getpass.getuser()}</span> @ <span class="detail">${socket.getfqdn()}</span></span>
   </header>
 </%def>
@@ -1060,13 +1076,25 @@ def static_asset_text(data_dir, *parts):
     var wrapper = document.getElementById('host_overview_tbl_wrapper');
     var topScroller = document.getElementById('host_overview_top_scroller');
     var topScrollerInner = document.getElementById('host_overview_top_scroller_inner');
+    var header = document.querySelector('header');
+    var colToggles = document.getElementById('col_toggles');
 
     if (!shell || !wrapper || !topScroller || !topScrollerInner) {
       return;
     }
 
+    var stickyTop = 0;
+    if (header && window.getComputedStyle(header).position === 'fixed') {
+      stickyTop += header.offsetHeight + 12;
+    }
+
+    if (colToggles && window.getComputedStyle(colToggles).position === 'sticky') {
+      stickyTop += colToggles.offsetHeight + 12;
+    }
+
     topScrollerInner.style.width = wrapper.scrollWidth + 'px';
     topScroller.style.display = wrapper.scrollWidth > wrapper.clientWidth ? 'block' : 'none';
+    shell.style.setProperty('--host-overview-sticky-top', stickyTop + 'px');
     shell.style.setProperty('--host-overview-scrollbar-offset', topScroller.offsetHeight + 'px');
     topScroller.scrollLeft = wrapper.scrollLeft;
   }
@@ -1103,6 +1131,21 @@ def static_asset_text(data_dir, *parts):
     window.addEventListener('resize', syncOverviewTopScroller);
   }
 
+  function syncOverviewStatus() {
+    var headerStatus = document.getElementById('overview_status');
+    var tableInfo = document.getElementById('host_overview_tbl_info');
+
+    if (!headerStatus) {
+      return;
+    }
+
+    if (tableInfo && tableInfo.textContent.trim() !== '') {
+      headerStatus.textContent = tableInfo.textContent.trim();
+    } else {
+      headerStatus.textContent = '';
+    }
+  }
+
   // Initialize the DataTables jQuery plugin on the host overview table
   var table = $('#host_overview_tbl').DataTable({
     paging: false,
@@ -1128,6 +1171,7 @@ def static_asset_text(data_dir, *parts):
 
       bindOverviewTopScroller();
       syncOverviewTopScroller();
+      syncOverviewStatus();
     }
   });
 
@@ -1152,6 +1196,7 @@ def static_asset_text(data_dir, *parts):
 
   table.on('draw.dt column-visibility.dt column-reorder.dt', function () {
     syncOverviewTopScroller();
+    syncOverviewStatus();
   });
 
   // Show and hide columns on button clicks
@@ -1179,6 +1224,7 @@ def static_asset_text(data_dir, *parts):
   });
 
   syncOverviewTopScroller();
+  syncOverviewStatus();
 </%def>
 
 <%def name="js_ev_collapse()">

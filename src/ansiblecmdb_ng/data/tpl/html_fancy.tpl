@@ -36,7 +36,7 @@ if host_details is False:
 %>
 
 <% html_header("Ansible Overview", local_js, res_url, inline_local_assets=inline_local_assets, data_dir=data_dir) %>
-<% html_header_bar("Host overview") %>
+<% html_header_bar("Ansible-CMDB-ng") %>
 <% html_col_toggles(cols) %>
 <% html_host_overview(cols, hosts, skip_empty=skip_empty, link_type=link_type) %>
 % if host_details is True:
@@ -62,10 +62,8 @@ $(document).ready( function () {
       }
     });
     if (curElem) {
-      $("header h1").text(curElem.text());
       $('#top').show();
     } else {
-      $("header h1").text("Host overview");
       $('#top').hide();
     };
   });

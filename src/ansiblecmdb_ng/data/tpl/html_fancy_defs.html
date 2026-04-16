@@ -403,6 +403,7 @@ def static_asset_data_uri(data_dir, *parts):
         padding: 18px 18px 8px 18px;
         background: rgba(255, 255, 255, 0.94);
         border: 1px solid rgba(187, 188, 188, 0.42);
+        border-radius: 20px;
         box-shadow: var(--shadow-soft);
       }
 
@@ -442,6 +443,7 @@ def static_asset_data_uri(data_dir, *parts):
       #host_overview tbody td {
         color: var(--whoi-gray-700);
         padding: 10px 12px;
+        vertical-align: middle;
       }
 
       #host_overview tbody a {
@@ -506,6 +508,7 @@ def static_asset_data_uri(data_dir, *parts):
       #hosts {
         margin-left: 32px;
         margin-bottom: 120px;
+        margin-right: 32px;
       }
 
       #hosts .toggle-collapse {
@@ -560,6 +563,19 @@ def static_asset_data_uri(data_dir, *parts):
         display: none;
       }
 
+      #hosts > h3 {
+        margin-top: 34px;
+      }
+
+      #hosts > div.collapsable {
+        margin: 12px 0 32px 0;
+        padding: 18px 24px 24px 24px;
+        background: rgba(255, 255, 255, 0.95);
+        border: 1px solid rgba(187, 188, 188, 0.38);
+        border-radius: 22px;
+        box-shadow: var(--shadow-soft);
+      }
+
       #hosts h3.uncollapsed,
       #hosts h3.collapsed {
         line-height: 1.5em;
@@ -580,11 +596,13 @@ def static_asset_data_uri(data_dir, *parts):
         font-weight: 700;
         color: var(--whoi-navy);
         margin-top: 32px;
-        margin-bottom: 24px;
+        margin-bottom: 18px;
       }
 
       #hosts h4 {
         font-size: 1.2rem;
+        padding-bottom: 8px;
+        border-bottom: 1px solid rgba(0, 105, 177, 0.12);
       }
 
       #hosts h5 {
@@ -604,6 +622,27 @@ def static_asset_data_uri(data_dir, *parts):
         padding-bottom: 10px;
       }
 
+      #hosts table {
+        width: 100%;
+        margin: 0 0 14px 0;
+      }
+
+      #hosts table th,
+      #hosts table td {
+        border-bottom: 1px solid rgba(187, 188, 188, 0.24);
+      }
+
+      #hosts table tr:last-child th,
+      #hosts table tr:last-child td {
+        border-bottom: none;
+      }
+
+      #hosts table td table,
+      #hosts table td table th,
+      #hosts table td table td {
+        border-bottom: none;
+      }
+
       #hosts ul {
         list-style: square;
         margin-left: 48px;
@@ -618,6 +657,92 @@ def static_asset_data_uri(data_dir, *parts):
         text-align: left;
         padding: 0px 0px 8px 16px;
         margin: 0px;
+      }
+
+      #hosts table.net_overview,
+      #hosts table.net_info,
+      #hosts table.net_iface_details {
+        background: linear-gradient(180deg, rgba(230, 231, 232, 0.28), rgba(255, 255, 255, 0.92));
+        border: 1px solid rgba(187, 188, 188, 0.26);
+        border-radius: 14px;
+      }
+
+      #hosts .toggle-all {
+        padding: 7px 12px;
+        border: 1px solid rgba(0, 105, 177, 0.18);
+        border-radius: 999px;
+        background: rgba(0, 169, 224, 0.07);
+        font-weight: 600;
+      }
+
+      #hosts p,
+      #hosts li,
+      #host_overview tbody td,
+      #host_overview_tbl_filter,
+      #host_overview_tbl_info {
+        font-size: 0.97rem;
+      }
+
+      #hosts .usage_detail {
+        font-family: var(--font-brand-serif);
+        font-size: 1rem;
+      }
+
+      @media (max-width: 900px) {
+        header {
+          position: static;
+          padding: 14px 16px;
+        }
+
+        header h1,
+        header #generated,
+        header #clear_settings {
+          float: none;
+          display: block;
+          line-height: 1.5;
+          margin-left: 0;
+        }
+
+        header #generated,
+        header #clear_settings {
+          margin-top: 10px;
+        }
+
+        #col_toggles,
+        #host_overview,
+        #hosts {
+          margin-left: 16px;
+          margin-right: 16px;
+          margin-top: 24px;
+        }
+
+        #host_overview_tbl_wrapper {
+          margin-left: 0;
+          padding: 14px 12px 8px 12px;
+        }
+
+        #col_toggle_buttons {
+          margin-left: 0;
+        }
+
+        #col_toggles a {
+          margin-bottom: 8px;
+        }
+
+        #hosts > div.collapsable {
+          padding: 16px;
+        }
+
+        #hosts h3.uncollapsed,
+        #hosts h3.collapsed {
+          font-size: 1.55rem;
+        }
+
+        #hosts table,
+        #host_overview table {
+          display: block;
+          overflow-x: auto;
+        }
       }
     </style>
     <!-- DataTables assets -->

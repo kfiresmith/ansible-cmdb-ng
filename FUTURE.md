@@ -539,6 +539,13 @@ Audit status:
 - remote Google Fonts loading is only enabled for non-`local_js` HTML output,
   which preserves offline-friendly local output behavior while still improving
   branded typography for normal hosted viewing
+- the shared HTML layout now has a stronger WHOI-style hierarchy pass:
+  - card-style host detail surfaces
+  - refined section dividers and table treatments
+  - pill-style control affordances
+  - responsive adjustments for narrower screens
+- `test/test.py` now checks for the WHOI palette variables, approved font stack,
+  and the responsive branded CSS block in rendered HTML output
 - this work is grounded in the user-added local BrandKit files:
   - `../ai-brandkit/brand/quick-rules.md`
   - `../ai-brandkit/brand/colors/palette.md`
@@ -559,8 +566,9 @@ What is still incomplete:
   image assets or branding-specific imagery
 - the HTML outputs do not yet include a WHOI-specific logo treatment or
   background imagery strategy
-- the broader HTML visual system still needs a follow-through pass for spacing,
-  hierarchy, and component polish after the base palette/type update
+- the broader HTML visual system still needs a follow-through pass on
+  optional background textures, denser data-table ergonomics, and any future
+  branding treatment of static assets beyond CSS
 
 ## GitHub Backlog Triage
 

@@ -941,6 +941,34 @@ class RenderTestCase(unittest.TestCase):
         self.assertIn("data:image/png;base64,", output)
         self.assertIn("/*! jQuery v1.10.2", output)
 
+    def testHtmlFancyIncludesWhoiBrandStyles(self):
+        renderer = Render("html_fancy", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])
+        hosts = {
+            "example.local": {
+                "name": "example.local",
+                "hostvars": {},
+                "groups": set(),
+                "ansible_facts": {"ansible_hostname": "example"},
+            }
+        }
+        params = {
+            "version": "test",
+            "data_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "lib_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "log": logging.getLogger(__name__),
+            "local_js": "0",
+            "columns": [],
+            "exclude_columns": [],
+            "cust_cols": [],
+        }
+        output = renderer.render(hosts, params)
+        if isinstance(output, bytes):
+            output = output.decode("utf8")
+        self.assertIn("--whoi-navy: #041E42;", output)
+        self.assertIn('"Tide Sans", "Red Hat Display", Arial, sans-serif', output)
+        self.assertIn("@media (max-width: 900px)", output)
+        self.assertIn("linear-gradient(135deg, rgba(0, 169, 224, 0.18), transparent 28%)", output)
+
     def testMarkdownSplitRespectsOutputDirParam(self):
         renderer = Render("markdown_split", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])
         hosts = {

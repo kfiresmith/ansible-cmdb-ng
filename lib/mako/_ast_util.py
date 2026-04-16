@@ -662,6 +662,9 @@ class SourceGenerator(NodeVisitor):
     def visit_NameConstant(self, node):
         self.write(str(node.value))
 
+    def visit_Constant(self, node):
+        self.write(repr(node.value))
+
     def visit_arg(self, node):
         self.write(node.arg)
 

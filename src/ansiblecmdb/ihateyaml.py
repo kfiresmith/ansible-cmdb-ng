@@ -2,10 +2,15 @@
 Custom Yaml library wrapper, because Yaml is a bag of shit.
 """
 
-try:
-    import yaml
-except ImportError:
+import sys
+
+if sys.version_info[0] >= 3:
     import yaml3 as yaml
+else:
+    try:
+        import yaml
+    except ImportError:
+        import yaml3 as yaml
 
 class StupidYAMLShit(yaml.SafeLoader):
     """

@@ -93,7 +93,7 @@
       <% v = d[k] %>
       <tr>
         <th>
-            % if type(k) == "str":
+            % if isinstance(k, str):
                 ${k.replace('ansible_', '')}
             % else:
                 ${k}
@@ -873,12 +873,21 @@
             </tr>
             % for iface_name in sorted(jsonxs(host, 'ansible_facts.ansible_interfaces', default=[])):
               <% iface = jsonxs(host, 'ansible_facts.ansible_' + iface_name, default={}) %>
-              % for net in [iface.get('ipv4', {})] + iface.get('ipv4_secondaries', []):
+              <%
+                nets = []
+                primary = iface.get('ipv4')
+                if isinstance(primary, dict):
+                  nets.append(primary)
+                secondaries = iface.get('ipv4_secondaries') or []
+                if isinstance(secondaries, list):
+                  nets.extend([secondary for secondary in secondaries if isinstance(secondary, dict)])
+              %>
+              % for net in nets:
                 % if 'address' in net:
                   <tr>
                     <td>${iface_name}</td>
                     <td>${net['address']}</td>
-                    <td>${net['network']}</td>
+                    <td>${net.get('network', '')}</td>
                     % if 'netmask' in net:
                       <td>${net['netmask']}</td>
                     % else:

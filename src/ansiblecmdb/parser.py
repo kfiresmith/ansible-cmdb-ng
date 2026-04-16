@@ -8,7 +8,6 @@ if sys.version_info[0] == 2:
     import ushlex as shlex
 else:
     import shlex
-from . import ihateyaml
 
 
 class HostsParser(object):
@@ -45,7 +44,7 @@ class HostsParser(object):
                 self._apply_section(section, self.hosts)
         except ValueError:
             tb = traceback.format_exc()
-            self.log.warn("Error while parsing hosts contents: '{0}'. Invalid hosts file?".format(tb))
+            self.log.warning("Error while parsing hosts contents: '{0}'. Invalid hosts file?".format(tb))
 
     def _parse_hosts_contents(self, hosts_contents):
         """
@@ -115,7 +114,7 @@ class HostsParser(object):
         Returns:
             ('children', 'prod')
         """
-        m = re.match("\[(.*)\]", line)
+        m = re.match(r"\[(.*)\]", line)
         group_def = m.groups()[0]
         if ':' in group_def:
             group_name, group_type = group_def.split(':')
@@ -143,53 +142,35 @@ class HostsParser(object):
         Returns:
             (None, {'purpose': 'web'})
 
-        Undocumented feature:
-            [prod:vars]
-            json_like_vars=[{'name': 'htpasswd_auth'}]
-        Returns:
-            (None, {'name': 'htpasswd_auth'})
         """
-
-        name = None
-        key_values = {}
+        line = self.remove_comment_from_line(line)
 
         if type == 'vars':
-            key_values = self._parse_line_vars(line)
-        else:
-            tokens = shlex.split(line.strip())
-            name = tokens.pop(0)
-            try:
-                key_values = self._parse_vars(tokens)
-            except ValueError:
-                self.log.warning("Unsupported vars syntax. Skipping line: {0}".format(line))
-                return (name, {})
+            k, v = line.split('=', 1)
+            return (None, {k.strip(): v.strip()})
+
+        tokens = shlex.split(line.strip())
+        name = tokens.pop(0)
+        try:
+            key_values = self._parse_vars(tokens)
+        except ValueError:
+            self.log.warning("Unsupported vars syntax. Skipping line: {0}".format(line))
+            return (name, {})
         return (name, key_values)
 
-    def _parse_line_vars(self, line):
+    def remove_comment_from_line(self, line):
         """
-        Parse a line in a [XXXXX:vars] section.
+        Remove any trailing # comment while preserving quoted strings.
         """
-        key_values = {}
+        pattern = r'''(\".*?\"|'.*?')|(#.*)'''
+        regex = re.compile(pattern)
 
-        # Undocumented feature allows json in vars sections like so:
-        #   [prod:vars]
-        #   json_like_vars=[{'name': 'htpasswd_auth'}]
-        # We'll try this first. If it fails, we'll fall back to normal var
-        # lines. Since it's undocumented, we just assume some things.
-        k, v = line.strip().split('=', 1)
-        if v.startswith('['):
-            try:
-                list_res = ihateyaml.safe_load(v)
-                if isinstance(list_res[0], dict):
-                    key_values = list_res[0]
-                    return key_values
-            except ValueError:
-                pass
+        def _replacer(match):
+            if match.group(2) is not None:
+                return ''
+            return match.group(1)
 
-        # Guess it's not YAML. Parse as normal host variables
-        tokens = shlex.split(line.strip())
-        key_values = self._parse_vars(tokens)
-        return key_values
+        return regex.sub(_replacer, line).rstrip()
 
     def _parse_vars(self, tokens):
         """
@@ -203,14 +184,9 @@ class HostsParser(object):
         """
         key_values = {}
         for token in tokens:
-            if token.startswith('#'):
-                # End parsing if we encounter a comment, which lasts
-                # until the end of the line.
-                break
-            else:
-                k, v = token.split('=', 1)
-                key = k.strip()
-                key_values[key] = v.strip()
+            k, v = token.split('=', 1)
+            key = k.strip()
+            key_values[key] = v.strip()
         return key_values
 
     def _get_distinct_hostnames(self):
@@ -372,6 +348,8 @@ class DynInvParser(object):
         self.dynvinv_contents = dynvinv_contents
         self.hosts = {}
         self.dynvinv_json = json.loads(self.dynvinv_contents)
+        self.groups = {}
+        self._resolved_groups = {}
         self.log = logging.getLogger(__name__)
 
         for k, v in self.dynvinv_json.items():
@@ -385,8 +363,10 @@ class DynInvParser(object):
                 # The 'all' group is not interesting for ansible-cmdb
                 pass
             else:
-                # Group definition
-                self._parse_group(k, v)
+                self.groups[k] = v
+
+        for group_name in self.groups:
+            self._resolve_group(group_name, set())
 
     def _get_host(self, hostname):
         """
@@ -399,41 +379,43 @@ class DynInvParser(object):
             }
         return self.hosts[hostname]
 
-    def _parse_group(self, group_name, group):
+    def _resolve_group(self, group_name, stack):
         """
-        Parse a group definition from a dynamic inventory. These are top-level
-        elements which are not '_meta(data)'.
+        Resolve a dynamic inventory group, including any child groups.
         """
-        if type(group) == dict:
-            # Example:
-            #     {
-            #       "mgmt": {
-            #         "hosts": [ "mgmt01", "mgmt02" ],
-            #         "vars": {
-            #           "eth0": {
-            #             "onboot": "yes",
-            #             "nm_controlled": "no"
-            #           }
-            #         }
-            #       }
-            #     }
-            #
-            hostnames_in_group = set()
+        if group_name in self._resolved_groups:
+            return self._resolved_groups[group_name]
 
-            # Group member with hosts and variable definitions.
-            for hostname in group.get('hosts', []):
+        if group_name in stack:
+            self.log.warning("Recursive group definition detected in dynamic inventory: %s", group_name)
+            return set()
+
+        group = self.groups.get(group_name)
+        if group is None:
+            return set()
+
+        stack = set(stack)
+        stack.add(group_name)
+        hostnames_in_group = set()
+
+        if isinstance(group, dict):
+            hostnames_in_group.update(group.get('hosts', []))
+            for child_group in group.get('children', []):
+                hostnames_in_group.update(self._resolve_group(child_group, stack))
+            for hostname in hostnames_in_group:
                 self._get_host(hostname)['groups'].add(group_name)
-                hostnames_in_group.add(hostname)
-            # Apply variables to all hosts in group
             for var_key, var_val in group.get('vars', {}).items():
                 for hostname in hostnames_in_group:
                     self._get_host(hostname)['hostvars'][var_key] = var_val
-        elif type(group) == list:
-            # List of hostnames for this group
-            for hostname in group:
+        elif isinstance(group, list):
+            hostnames_in_group.update(group)
+            for hostname in hostnames_in_group:
                 self._get_host(hostname)['groups'].add(group_name)
         else:
             self.log.warning("Invalid element found in dynamic inventory output: {0}".format(type(group)))
+
+        self._resolved_groups[group_name] = hostnames_in_group
+        return hostnames_in_group
 
     def _parse_meta(self, meta):
         """

@@ -13,12 +13,10 @@ overview page:
     ansible-cmdb out/ > overview.html
 
 !!! Note
-    `ansible-cmdb` is a shell wrapper script that tries its best to find the
-    correct Python binary to use and the proper location of the
-    `ansible-cmdb.py` script. If it fails to do so, you can manually specify
-    the path to the correct python interpreter and script. E.g.:
+    Packaged installs expose `ansible-cmdb` as a normal console command.
+    When working from a Git checkout, you can run the same CLI directly with:
 
-        /opt/python3/bin/python /opt/ansible-cmdb/src/ansible-cmdb.py
+        PYTHONPATH=lib:src python3 src/ansible-cmdb.py out/
 
 By default, the `html_fancy` template is used, which generates output
 containing an overview of all your hosts, with a section of detailed
@@ -28,7 +26,7 @@ You can now open `overview.html` in your browser to view the results.
 
 ## Full usage
 
-    Usage: ansible-cmdb [option] <dir> > output.html
+    Usage: ansible-cmdb [option] <dir> [<dir> ...] > output.html
 
     Options:
       --version             show program's version number and exit
@@ -50,15 +48,19 @@ You can now open `overview.html` in your browser to view the results.
                             Limit hosts to pattern
       --exclude-cols=EXCLUDE_COLUMNS
                             Exclude cols from output
+      --exclude-vars=EXCLUDE_VARS
+                            Exclude host/group vars by name or glob pattern
+      --exclude-vars-file=EXCLUDE_VARS_FILE
+                            Load host/group var exclusions from a YAML, JSON, or text file
 
 
 ## Inventory scanning
 
 Ansible-cmdb can read your [inventory
-file](http://docs.ansible.com/ansible/latest/user_guide/intro_inventory.html)
+file](https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html)
 (`hosts`, by default), [inventory
-directory](http://docs.ansible.com/ansible/latest/user_guide/intro_inventory.html#splitting-out-host-and-group-specific-data)
-or [dynamic inventory](http://docs.ansible.com/ansible/latest/user_guide/intro_dynamic_inventory.html#intro-dynamic-inventory)
+directory](https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html#organizing-inventory-in-a-directory)
+or [dynamic inventory](https://docs.ansible.com/ansible/latest/inventory_guide/intro_dynamic_inventory.html)
 and extract useful information from it such as:
 
 - All the groups a host belongs to.
@@ -88,6 +90,30 @@ from the `host_vars` and `group_vars` directories if found in the same dir.
 Whether the variables are included in the output depends on the template used.
 In the `html_fancy` templates, variables will become available under the
 "Custom variables" heading.
+
+If you want to omit noisy defaults or other unhelpful values from
+`host_vars` / `group_vars`, you can use `--exclude-vars` with a comma-separated
+list of exact names or glob patterns:
+
+    ansible-cmdb -i hosts --exclude-vars ansible_*,vault_*,site_defaults out/
+
+You can also keep those patterns in a file, for example `exclude_vars.yaml`:
+
+    exclude_vars:
+      - ansible_*
+      - vault_*
+      - site_defaults
+
+Then pass it with:
+
+    ansible-cmdb -i hosts --exclude-vars-file exclude_vars.yaml out/
+
+The file can be YAML, JSON, or a simple text file with one pattern per line.
+Blank lines and lines starting with `#` are ignored in text mode.
+
+The exclusion is applied to hostvars gathered from inventory files,
+`host_vars`, `group_vars`, and dynamic inventory hostvars before they are
+rendered.
 
 The ''html_fancy'' template supports four special variables:
 
@@ -124,7 +150,7 @@ These variables are included in the host overview table in the `html_fancy`
 templates.
 
 See the official Ansible documentation on [Host
-variables](http://docs.ansible.com/intro_inventory.html#host-variables) for
+variables](https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html#assigning-a-variable-to-one-machine-host-variables) for
 more information on host variables.
 
 
@@ -165,6 +191,7 @@ Ansible-cmdb currently provides the following templates out of the box:
 * **`json`**: Dumps all hosts including groups, variable, custom info in JSON format.
 * **`csv`**: The CSV template outputs a CSV file of your hosts.
 * **`markdown`**: The Markdown template generates host information in the Markdown format.
+* **`markdown_split`**: Markdown output with one file per host plus an overview page.
 * **`sql`**: The SQL template generates an .sql file that can be loaded into an SQLite or MySQL database.
 
 **html_fancy**:
@@ -177,8 +204,9 @@ away.
 
 It takes optional parameters:
 
-* `local_js=0|1`: Load resources from local disk (default=`0`). If set, will
-  load resources from the local disk instead of over the network.
+* `local_js=0|1`: Load resources from local disk instead of over the network
+  (default=`0`). For the single-file `html_fancy` template this points at the
+  installed package assets on the local machine.
 * `collapsed=0|1`: Controls whether host information is collapsed by default
   or not. A value of `1` will collapse all host information by default
   (default='0').
@@ -189,15 +217,31 @@ It takes optional parameters:
 **html_fancy_split**:
 
 This template is basically the same as the **html_fancy** template, but it
-generates a `cmdb/` directory with an `index.html` file and a separate html
-file for each host's details. This is useful if you have a large amount of
-hosts and the html_fancy template is rendering too slow.
+generates an output directory containing an `index.html` file and a separate
+HTML file for each host's details. This is useful if you have a large amount
+of hosts and the `html_fancy` template is rendering too slow.
 
 Usage:
 
-    ansible-cmdb -t html_fancy_split -i hosts out/ 
+    ansible-cmdb -t html_fancy_split -p output_dir=cmdb -i hosts out/
 
-It accepts the same parameters as the `html_fancy` template.
+It accepts the same parameters as the `html_fancy` template, plus:
+
+* `output_dir=<path>`: Directory to write the split output into
+  (default=`cmdb`).
+
+When `local_js=1` is used with `html_fancy_split`, the required static assets
+are copied into the output directory and referenced relatively, so the
+generated site can be moved or published more easily.
+
+**markdown_split**:
+
+This template behaves similarly to `html_fancy_split`, but writes Markdown
+files instead of HTML.
+
+Usage:
+
+    ansible-cmdb -t markdown_split -p output_dir=cmdb-md out/
 
 **sql**:
 
@@ -630,7 +674,7 @@ above):
 1. Finally, render the custom template. For this to work, you **must be in
    the same directory as the custom template!**.
 
-        $ ansible-cmdb/src/ansible-cmdb -t ./html_fancy -i ~/ansible/hosts ~/ansible/out/ > cmdb.html
+        $ ansible-cmdb -t ./html_fancy -i ~/ansible/hosts ~/ansible/out/ > cmdb.html
 
 If you want to modify the `html_fancy_split` template, you'll need to copy a
 few more files:
@@ -645,5 +689,4 @@ This template is a bit special, as it's not a `.tpl`, but a Python script. You
 can use it by pointing the `-t` param to that script:
 
         $ cd ~/mytemplate
-        $ ansible-cmdb -t ./html_fancy_split.py -i ~/ansible/hosts ~/ansible/out/
-
+        $ ansible-cmdb -t ./html_fancy_split.py -p output_dir=cmdb -i ~/ansible/hosts ~/ansible/out/

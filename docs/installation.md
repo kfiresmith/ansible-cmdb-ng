@@ -1,62 +1,61 @@
 ## Requirements
 
-Ansible-cmdb requires **Python v2.7+ / 3.0+**.
+Ansible-cmdb requires **Python 3.8+**.
 
 In theory, it should work on any system that can run Python, including BSD,
 Linux, Windows, Solaris and MacOS. In practice, ansible-cmdb is developed on
-Ubuntu 16.04 and tested on the latest stable versions of Debian, Ubuntu and
-Centos.
+Linux and regularly exercised on current Python 3 releases.
 
 ## Installation
 
+Ansible-cmdb is distributed as a normal Python package. The recommended
+installation methods are `pipx` for a user-facing command-line install or
+`pip` inside a virtual environment.
 
-Ansible-cmdb can be installed using `pip`, the [Python package
-manager](https://pypi.org/project/pip/). There are also stand-alone packages
-for various Linux distributions. Alternatively, you can use brew or plain old
-`make install`.
+### With pipx
 
-### Through Pip
+For an isolated command-line install:
 
-For **installation via Pip**:
+    pipx install ansible-cmdb
 
-Install `pip` [for your distribution](https://packaging.python.org/install_requirements_linux/)
-if you don't have it yet.
+To upgrade later:
 
-Install Ansible-cmdb through Pip:
+    pipx upgrade ansible-cmdb
 
-    sudo pip install ansible-cmdb
+### With pip
 
-You can also upgrade Ansible-cmdb through Pip:
+Inside a virtual environment:
 
-    sudo pip install --upgrade ansible-cmdb
+    python3 -m venv .venv
+    . .venv/bin/activate
+    python3 -m pip install --upgrade pip
+    python3 -m pip install ansible-cmdb
 
-### Through distribution packages
+To upgrade later:
 
-Get the package for your distribution from the [Releases
-page](https://github.com/fboender/ansible-cmdb/releases) (Not required for
-MacOS X install)
+    python3 -m pip install --upgrade ansible-cmdb
 
-For **Debian / Ubuntu** systems:
+### From a Git checkout
 
-    sudo dpkg -i ansible-cmdb*.deb
-
-Support for all other package managers (RPM, etc) has been dropped. Please use
-the `pip` method instead, or install from tar.gz.
-
-### For other systems
-
-For **MacOS X** systems:
-
-    brew install ansible-cmdb
-
-For **Other** systems:
-
-    tar -vxzf ansible-cmdb*.tar.gz
-    cd ansible-cmdb*
-    sudo make install
-
-Installation from **Git** repository:
+If you are working from source and want an editable install:
 
     git clone https://github.com/fboender/ansible-cmdb.git
     cd ansible-cmdb
-	sudo bash -c ". build.sla && install"
+    python3 -m venv .venv
+    . .venv/bin/activate
+    python3 -m pip install --upgrade pip
+    python3 -m pip install -e .
+
+You can also run directly from the repository without installing:
+
+    PYTHONPATH=lib:src python3 src/ansible-cmdb.py --help
+
+### Building a wheel
+
+To build a wheel from the current checkout:
+
+    python3 -m pip wheel --no-deps --no-build-isolation . -w dist/
+
+This project also still includes `build.sla` helper targets for local
+development, but the supported packaging path is the standard Python build
+system defined in `pyproject.toml`.

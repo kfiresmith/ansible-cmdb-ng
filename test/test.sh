@@ -1,7 +1,5 @@
 #!/bin/sh
 
-echo "Python v2"
-python2 test.py
+set -e
 
-echo "Python v3"
-python3 test.py
+PYTHONPATH="${PYTHONPATH:-../lib:../src}" python3 -m unittest discover -s . -p '*.py'

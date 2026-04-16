@@ -18,7 +18,7 @@ test () {
 
 example () {
     # Generate example cmdb
-    PYTHONPATH=lib src/ansible-cmdb -q -i example/hosts example/out example/out_custom > cmdb.html
+    PYTHONPATH=lib:src src/ansible-cmdb -q -i example/hosts example/out example/out_custom > cmdb.html
 }
 
 doc () {

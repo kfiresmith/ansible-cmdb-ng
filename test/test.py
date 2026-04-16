@@ -1,141 +1,216 @@
-import sys
-import unittest
-import imp
 import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
 
-sys.path.insert(0, os.path.realpath('../lib'))
-sys.path.insert(0, os.path.realpath('../src'))
+
+TEST_DIR = Path(__file__).resolve().parent
+ROOT_DIR = TEST_DIR.parent
+sys.path.insert(0, str(ROOT_DIR / "lib"))
+sys.path.insert(0, str(ROOT_DIR / "src"))
+
 import ansiblecmdb
+from ansiblecmdb.cli import load_exclude_vars_file, parse_exclude_vars, resolve_exclude_vars
+from ansiblecmdb.parser import HostsParser
+from ansiblecmdb.render import Render
+from ansiblecmdb.util import deepupdate
+
+
+def fixture(*parts):
+    return str(TEST_DIR.joinpath(*parts))
 
 
 class ExtendTestCase(unittest.TestCase):
     """
     Test the extending of facts.
     """
+
     def testExtendOverrideParams(self):
-        """
-        Test that we can override a native fact
-        """
-        fact_dirs = ['f_extend/out_setup', 'f_extend/extend']
+        fact_dirs = [fixture("f_extend", "out_setup"), fixture("f_extend", "extend")]
         ansible = ansiblecmdb.Ansible(fact_dirs)
-        env_editor = ansible.hosts['debian.dev.local']['ansible_facts']['ansible_env']['EDITOR']
-        self.assertEqual(env_editor, 'nano')
+        env_editor = ansible.hosts["debian.dev.local"]["ansible_facts"]["ansible_env"]["EDITOR"]
+        self.assertEqual(env_editor, "nano")
 
     def testExtendAddParams(self):
-        """
-        Test that we can add new facts
-        """
-        fact_dirs = ['f_extend/out_setup', 'f_extend/extend']
+        fact_dirs = [fixture("f_extend", "out_setup"), fixture("f_extend", "extend")]
         ansible = ansiblecmdb.Ansible(fact_dirs)
-        software = ansible.hosts['debian.dev.local']['software']
-        self.assertIn('Apache2', software)
+        software = ansible.hosts["debian.dev.local"]["software"]
+        self.assertIn("Apache2", software)
 
 
 class HostParseTestCase(unittest.TestCase):
     """
     Test specifics of the hosts inventory parser
     """
+
     def testChildGroupHosts(self):
-        """
-        Test that children groups contain all hosts they should.
-        """
-        fact_dirs = ['f_hostparse/out']
-        inventories = ['f_hostparse/hosts']
+        fact_dirs = [fixture("f_hostparse", "out")]
+        inventories = [fixture("f_hostparse", "hosts")]
         ansible = ansiblecmdb.Ansible(fact_dirs, inventories)
-        groups = ansible.hosts['db.dev.local']['groups']
-        self.assertIn('db', groups)
-        self.assertIn('dev', groups)
-        self.assertIn('dev_local', groups)
+        groups = ansible.hosts["db.dev.local"]["groups"]
+        self.assertIn("db", groups)
+        self.assertIn("dev", groups)
+        self.assertIn("dev_local", groups)
 
     def testChildGroupVars(self):
-        """
-        Test that all vars applied against a child group are set on the hosts.
-        """
-        fact_dirs = ['f_hostparse/out']
-        inventories = ['f_hostparse/hosts']
+        fact_dirs = [fixture("f_hostparse", "out")]
+        inventories = [fixture("f_hostparse", "hosts")]
         ansible = ansiblecmdb.Ansible(fact_dirs, inventories)
-        host_vars = ansible.hosts['db.dev.local']['hostvars']
-        self.assertEqual(host_vars['function'], 'db')
-        self.assertEqual(host_vars['dtap'], 'dev')
+        host_vars = ansible.hosts["db.dev.local"]["hostvars"]
+        self.assertEqual(host_vars["function"], "db")
+        self.assertEqual(host_vars["dtap"], "dev")
 
     def testExpandHostDef(self):
-        """
-        Verify that host ranges are properly expanded. E.g. db[01-03].local ->
-        db01.local, db02.local, db03.local.
-        """
-        fact_dirs = ['f_hostparse/out']
-        inventories = ['f_hostparse/hosts']
+        fact_dirs = [fixture("f_hostparse", "out")]
+        inventories = [fixture("f_hostparse", "hosts")]
         ansible = ansiblecmdb.Ansible(fact_dirs, inventories)
-        self.assertIn('web02.dev.local', ansible.hosts)
-        self.assertIn('fe03.dev02.local', ansible.hosts)
+        self.assertIn("web02.dev.local", ansible.hosts)
+        self.assertIn("fe03.dev02.local", ansible.hosts)
+
+    def testIniKeyValueParse(self):
+        fact_dirs = [fixture("f_hostparse", "out")]
+        inventories = [fixture("f_hostparse", "hosts_ini_key_value")]
+        ansible = ansiblecmdb.Ansible(fact_dirs, inventories)
+        host_vars = ansible.hosts["db.dev.local"]["hostvars"]
+        self.assertEqual(host_vars["simple_list"], '["item1", "item2"]')
+        self.assertEqual(host_vars["simple_dict"], '{"k1": "v1",    \'k2\': \'v2\'}')
+
+    def testCommentWithQuoteDoesNotBreakVarsParsing(self):
+        parser = HostsParser(["[db:vars]\n", "simple=value # don't panic\n"])
+        self.assertEqual(parser.sections[1]["entries"][0]["hostvars"]["simple"], "value")
 
 
 class InventoryTestCase(unittest.TestCase):
     def testHostsDir(self):
-        """
-        Verify that we can specify a directory as the hosts inventory file and
-        that all files are parsed.
-        """
-        fact_dirs = ['f_inventory/out']
-        inventories = ['f_inventory/hostsdir']
+        fact_dirs = [fixture("f_inventory", "out")]
+        inventories = [fixture("f_inventory", "hostsdir")]
         ansible = ansiblecmdb.Ansible(fact_dirs, inventories)
-        host_vars = ansible.hosts['db.dev.local']['hostvars']
-        groups = ansible.hosts['db.dev.local']['groups']
-        self.assertEqual(host_vars['function'], 'db')
-        self.assertIn('db', groups)
+        host_vars = ansible.hosts["db.dev.local"]["hostvars"]
+        groups = ansible.hosts["db.dev.local"]["groups"]
+        self.assertEqual(host_vars["function"], "db")
+        self.assertIn("db", groups)
 
     def testDynInv(self):
-        """
-        Verify that we can specify a path to a dynamic inventory as the
-        inventory file, and it will be executed, it's output parsed and added
-        as available hosts.
-        """
-        fact_dirs = ['f_inventory/out'] # Reuse f_hostparse
-        inventories = ['f_inventory/dyninv.py']
+        fact_dirs = [fixture("f_inventory", "out")]
+        inventories = [fixture("f_inventory", "dyninv.py")]
         ansible = ansiblecmdb.Ansible(fact_dirs, inventories)
-        self.assertIn('host5.example.com', ansible.hosts)
-        host_vars = ansible.hosts['host5.example.com']['hostvars']
-        groups = ansible.hosts['host5.example.com']['groups']
-        self.assertEqual(host_vars['b'], False)
+        self.assertIn("host5.example.com", ansible.hosts)
+        host_vars = ansible.hosts["host5.example.com"]["hostvars"]
+        groups = ansible.hosts["host5.example.com"]["groups"]
+        self.assertEqual(host_vars["b"], False)
         self.assertIn("atlanta", groups)
 
-    def testMixedDir(self):
-        """
-        Verify that a mixed dir of hosts files and dynamic inventory scripts is
-        parsed correctly.
-        """
-        fact_dirs = ['f_inventory/out']
-        inventories = ['f_inventory/mixeddir']
+    def testDynInvChildren(self):
+        fact_dirs = [fixture("f_inventory", "out")]
+        inventories = [fixture("f_inventory", "dyninv.py")]
         ansible = ansiblecmdb.Ansible(fact_dirs, inventories)
-        # results from dynamic inventory
+        self.assertIn("atlanta", ansible.hosts["host6.example.com"]["groups"])
+        self.assertIn("atlanta", ansible.hosts["host7.example.com"]["groups"])
+        self.assertEqual(ansible.hosts["host6.example.com"]["hostvars"]["b"], False)
+
+    def testMixedDir(self):
+        fact_dirs = [fixture("f_inventory", "out")]
+        inventories = [fixture("f_inventory", "mixeddir")]
+        ansible = ansiblecmdb.Ansible(fact_dirs, inventories)
         self.assertIn("host4.example.com", ansible.hosts)
         self.assertIn("moocow.example.com", ansible.hosts)
-        # results from normal hosts file.
         self.assertIn("web03.dev.local", ansible.hosts)
-        # INI file ignored.
         self.assertNotIn("ini_setting", ansible.hosts)
+
+    def testExcludeVarsPrunesHostAndGroupVars(self):
+        fact_dirs = [fixture("f_hostparse", "out")]
+        inventories = [fixture("f_hostparse", "hosts")]
+        ansible = ansiblecmdb.Ansible(
+            fact_dirs,
+            inventories,
+            exclude_vars=["dtap", "comment", "ansible_*"],
+        )
+        host_vars = ansible.hosts["db.dev.local"]["hostvars"]
+        self.assertNotIn("dtap", host_vars)
+        self.assertNotIn("comment", host_vars)
+        self.assertIn("function", host_vars)
+
+    def testExcludeVarsCanBeLoadedFromYamlFile(self):
+        fact_dirs = [fixture("f_hostparse", "out")]
+        inventories = [fixture("f_hostparse", "hosts")]
+        patterns = load_exclude_vars_file(fixture("exclude_vars.yaml"))
+        ansible = ansiblecmdb.Ansible(
+            fact_dirs,
+            inventories,
+            exclude_vars=patterns,
+        )
+        host_vars = ansible.hosts["db.dev.local"]["hostvars"]
+        self.assertNotIn("dtap", host_vars)
+        self.assertNotIn("comment", host_vars)
+        self.assertIn("function", host_vars)
 
 
 class FactCacheTestCase(unittest.TestCase):
     """
     Test that we properly read fact-cached output dirs.
     """
+
     def testFactCache(self):
-        fact_dirs = ['f_factcache/out']
-        inventories = ['f_factcache/hosts']
+        fact_dirs = [fixture("f_factcache", "out")]
+        inventories = [fixture("f_factcache", "hosts")]
         ansible = ansiblecmdb.Ansible(fact_dirs, inventories, fact_cache=True)
-        host_vars = ansible.hosts['debian.dev.local']['hostvars']
-        groups = ansible.hosts['debian.dev.local']['groups']
-        ansible_facts = ansible.hosts['debian.dev.local']['ansible_facts']
-        self.assertIn('dev', groups)
-        self.assertEqual(host_vars['dtap'], 'dev')
-        self.assertIn('ansible_env', ansible_facts)
+        host_vars = ansible.hosts["debian.dev.local"]["hostvars"]
+        groups = ansible.hosts["debian.dev.local"]["groups"]
+        ansible_facts = ansible.hosts["debian.dev.local"]["ansible_facts"]
+        self.assertIn("dev", groups)
+        self.assertEqual(host_vars["dtap"], "dev")
+        self.assertIn("ansible_env", ansible_facts)
 
 
-if __name__ == '__main__':
+class UtilityTestCase(unittest.TestCase):
+    def testLimitParsingSupportsCommaAndColon(self):
+        ansible = ansiblecmdb.Ansible([])
+        self.assertEqual(
+            ansible._parse_limit("web,db:!prod,!legacy"),
+            {"include": ["web", "db"], "exclude": ["prod", "legacy"]},
+        )
+
+    def testDeepUpdateOverwritesIncompatibleTypes(self):
+        target = {"k": "value"}
+        deepupdate(target, {"k": ["x"]})
+        self.assertEqual(target["k"], ["x"])
+
+    def testParseExcludeVarsSupportsCommaSeparatedList(self):
+        self.assertEqual(
+            parse_exclude_vars("ansible_*, vault_*, site_defaults"),
+            ["ansible_*", "vault_*", "site_defaults"],
+        )
+
+    def testResolveExcludeVarsMergesCliAndFilePatterns(self):
+        self.assertEqual(
+            resolve_exclude_vars("ansible_*", fixture("exclude_vars.yaml")),
+            ["ansible_*", "dtap", "comment"],
+        )
+
+
+class RenderTestCase(unittest.TestCase):
+    def testMarkdownSplitRespectsOutputDirParam(self):
+        renderer = Render("markdown_split", [fixture("..", "src", "ansiblecmdb", "data", "tpl")])
+        hosts = {
+            "example.local": {
+                "name": "example.local",
+                "hostvars": {},
+                "groups": set(),
+                "ansible_facts": {"ansible_hostname": "example"},
+            }
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            params = {
+                "output_dir": tmpdir,
+                "version": "test",
+                "data_dir": fixture("..", "src", "ansiblecmdb", "data"),
+            }
+            output = renderer.render(hosts, params)
+            self.assertIsNone(output)
+            self.assertTrue(Path(tmpdir, "overview.md").exists())
+            self.assertTrue(Path(tmpdir, "example.local.md").exists())
+
+
+if __name__ == "__main__":
     unittest.main(exit=True)
-
-    try:
-        os.unlink('../src/ansible-cmdbc') # FIXME: Where is this coming from? Our weird import I assume.
-    except Exception:
-        pass

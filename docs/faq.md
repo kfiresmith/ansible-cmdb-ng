@@ -9,11 +9,16 @@ information.
 When you transfer the output HTML file of ansible-cmdb and try to open it in
 the browser on another computer, you'll find that it doesn't work properly.
 
-This is because HTML files opened on a local computer (those that start with a
-`file://` url) are not allowed to fetch the required Javascript files from the
-internet (urls that start with `http://` and `https://`). For this reason,
-Ansible-cmdb installs those required files when you install ansible-cmdb.
-Naturally, another PC won't have those files locally available.
+This is usually caused by where the Javascript assets are loaded from.
 
-The solution is to generate the output with the `-p local_js=0` parameter and
-host the resulting HTML file(s) on a webserver somewhere.
+For the single-file `html_fancy` template, the default `local_js=0` setting
+loads assets from the network and works best when the HTML is viewed over HTTP
+or HTTPS.
+
+For portable static output, prefer the split template and ask it to stage its
+own local assets:
+
+    ansible-cmdb -t html_fancy_split -p output_dir=cmdb,local_js=1 out/
+
+This writes the HTML files plus a sibling `static/` directory that can be moved
+or hosted together.

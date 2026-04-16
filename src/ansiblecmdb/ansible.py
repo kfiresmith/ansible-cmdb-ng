@@ -4,6 +4,8 @@ import json
 import subprocess
 import codecs
 import logging
+import fnmatch
+import copy
 from . import ihateyaml
 import ansiblecmdb.util as util
 import ansiblecmdb.parser as parser
@@ -26,7 +28,7 @@ class Ansible(object):
     The Ansible class is responsible for gathering host information.
     """
     def __init__(self, fact_dirs, inventory_paths=None, fact_cache=False,
-                 limit=None, debug=False):
+                 limit=None, debug=False, exclude_vars=None):
         """
         `fact_dirs` is a list of paths to directories containing facts gathered
         by ansible's 'setup' module.
@@ -45,6 +47,7 @@ class Ansible(object):
         self.fact_cache = fact_cache  # fact dirs are fact-caches
         self.limit = self._parse_limit(limit)
         self.debug = debug
+        self.exclude_vars = exclude_vars or []
         self.hosts = {}
         self.log = logging.getLogger(__name__)
 
@@ -77,14 +80,33 @@ class Ansible(object):
             "include": [],
             "exclude": []
         }
-        elems = limit.split(":")
+        elems = []
+        for part in limit.split(","):
+            elems.extend(part.split(":"))
         for elem in elems:
+            elem = elem.strip()
+            if not elem:
+                continue
             if elem.startswith('!'):
                 limit_parsed['exclude'].append(elem[1:])
             else:
                 limit_parsed['include'].append(elem)
 
         return limit_parsed
+
+    def _prune_hostvars(self, hostvars):
+        """
+        Remove hostvars that match any configured exclusion pattern.
+        """
+        if not self.exclude_vars or not isinstance(hostvars, dict):
+            return hostvars
+
+        pruned = {}
+        for key, value in hostvars.items():
+            if any(fnmatch.fnmatch(key, pattern) for pattern in self.exclude_vars):
+                continue
+            pruned[key] = copy.deepcopy(value)
+        return pruned
 
     def _handle_inventory(self, inventory_path):
         """
@@ -116,7 +138,7 @@ class Ansible(object):
                 return
 
             # Scan directory
-            for fname in os.listdir(inventory_path):
+            for fname in sorted(os.listdir(inventory_path)):
                 # Skip files that end with certain extensions or characters
                 if any(fname.endswith(ext) for ext in ["~", ".orig", ".bak", ".ini", ".cfg", ".retry", ".pyc", ".pyo", ".gitignore"]):
                     continue
@@ -133,7 +155,7 @@ class Ansible(object):
         hosts_contents = []
         if os.path.isdir(inventory_path):
             self.log.debug("Inventory path {} is a dir. Looking for inventory files in that dir.".format(inventory_path))
-            for fname in os.listdir(inventory_path):
+            for fname in sorted(os.listdir(inventory_path)):
                 # Skip .git folder
                 if fname == '.git':
                     continue
@@ -168,7 +190,7 @@ class Ansible(object):
             self.log.info("No such dir {0}".format(path))
             return
 
-        for entry in os.listdir(path):
+        for entry in sorted(os.listdir(path)):
             # Skip .git folder
             if entry == '.git':
                 continue
@@ -183,7 +205,7 @@ class Ansible(object):
             elif os.path.isdir(full_path):
                 # Parse each file in the directory as a file containing
                 # variables for the host.
-                for file_entry in os.listdir(full_path):
+                for file_entry in sorted(os.listdir(full_path)):
                     p = os.path.join(full_path, file_entry)
                     if not os.path.isdir(p):
                         self._parse_hostvar_file(hostname, p)
@@ -218,9 +240,9 @@ class Ansible(object):
         if hostname == "all":
             # Hostname 'all' is special and applies to all hosts
             for hostname in self.hosts_all():
-                self.update_host(hostname, {'hostvars': invars}, overwrite=False)
+                self.update_host(hostname, {'hostvars': self._prune_hostvars(invars)}, overwrite=False)
         else:
-            self.update_host(hostname, {'hostvars': invars}, overwrite=True)
+            self.update_host(hostname, {'hostvars': self._prune_hostvars(invars)}, overwrite=True)
 
     def _parse_groupvar_dir(self, inventory_path):
         """
@@ -239,7 +261,8 @@ class Ansible(object):
             return
 
         for (dirpath, dirnames, filenames) in os.walk(path):
-            for filename in filenames:
+            dirnames.sort()
+            for filename in sorted(filenames):
                 full_path = os.path.join(dirpath, filename)
 
                 # filename is the group name
@@ -258,10 +281,10 @@ class Ansible(object):
                 if groupname == 'all':
                     # groupname 'all' is special and applies to all hosts.
                     for hostname in self.hosts_all():
-                        self.update_host(hostname, {'hostvars': invars}, overwrite=False)
+                        self.update_host(hostname, {'hostvars': self._prune_hostvars(invars)}, overwrite=False)
                 else:
                     for hostname in self.hosts_in_group(groupname):
-                        self.update_host(hostname, {'hostvars': invars}, overwrite=False)
+                        self.update_host(hostname, {'hostvars': self._prune_hostvars(invars)}, overwrite=False)
 
     def _parse_fact_dir(self, fact_dir, fact_cache=False):
         """
@@ -278,7 +301,7 @@ class Ansible(object):
             flist.extend(filenames)
             break
 
-        for fname in flist:
+        for fname in sorted(flist):
             if fname.startswith('.'):
                 continue
             self.log.debug("Reading host facts from {0}".format(os.path.join(fact_dir, fname)))
@@ -305,17 +328,20 @@ class Ansible(object):
         """
         self.log.debug("Reading dynamic inventory {0}".format(script))
         try:
-            proc = subprocess.Popen([script, '--list'],
+            cmd = [script, '--list']
+            if script.endswith('.py'):
+                cmd = [sys.executable, script, '--list']
+            proc = subprocess.Popen(cmd,
                                     stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE,
                                     close_fds=True)
-            stdout, stderr = proc.communicate(input)
+            stdout, stderr = proc.communicate()
             if proc.returncode != 0:
                 sys.stderr.write("Dynamic inventory script '{0}' returned "
                                  "exitcode {1}\n".format(script,
                                                          proc.returncode))
-                for line in stderr:
-                    sys.stderr.write(line)
+                for line in util.ensure_text(stderr).splitlines():
+                    sys.stderr.write(line + '\n')
 
             dyninv_parser = parser.DynInvParser(stdout.decode('utf8'))
             for hostname, key_values in dyninv_parser.hosts.items():
@@ -336,6 +362,9 @@ class Ansible(object):
             'hostvars': {},
         }
         host_info = self.hosts.get(hostname, default_empty_host)
+        if 'hostvars' in key_values:
+            key_values = copy.deepcopy(key_values)
+            key_values['hostvars'] = self._prune_hostvars(key_values['hostvars'])
         util.deepupdate(host_info, key_values, overwrite=overwrite)
         self.hosts[hostname] = host_info
 
@@ -356,8 +385,6 @@ class Ansible(object):
             elif 'groups' in hostinfo:
                 if groupname in hostinfo['groups']:
                     result.append(hostname)
-            else:
-                hostinfo['groups'] = [groupname]
         return result
 
     def get_hosts(self):

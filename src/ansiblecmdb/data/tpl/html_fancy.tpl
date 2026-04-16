@@ -20,7 +20,7 @@ cols.extend(cust_cols)
 if local_js is False:
   res_url = "https://cdn.datatables.net/1.10.2/"
 else:
-  res_url = "file://" + data_dir + "/static/"
+  res_url = context.get('local_js_base', "file://" + data_dir + "/static/")
 
 # Set the link type for the host overview table's 'host' column (the link that
 # takes you to the host details).
@@ -59,7 +59,7 @@ $(document).ready( function () {
       $("header h1").text(curElem.text());
       $('#top').show();
     } else {
-      $("header h1").text("Host Overview");
+      $("header h1").text("Host overview");
       $('#top').hide();
     };
   });

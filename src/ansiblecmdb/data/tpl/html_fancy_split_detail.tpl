@@ -7,12 +7,13 @@
 # Default parameter values
 local_js = to_bool(context.get('local_js', '0'))
 collapsed = to_bool(context.get('collapsed', '0'))
+skip_empty = to_bool(context.get('skip_empty', '0'))
 
 # Set the Javascript resource URL (local disk or CDN)
 if local_js is False:
   res_url = "https://cdn.datatables.net/1.10.2/"
 else:
-  res_url = "file://" + data_dir + "/static/"
+  res_url = context.get('local_js_base', "file://" + data_dir + "/static/")
 %>
 
 <% html_header(host['name'], local_js, res_url) %>

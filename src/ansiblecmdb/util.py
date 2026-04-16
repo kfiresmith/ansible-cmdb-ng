@@ -1,5 +1,6 @@
 import copy
 import os
+import shutil
 import stat
 
 
@@ -29,12 +30,17 @@ def deepupdate(target, src, overwrite=True):
             if not k in target:
                 target[k] = copy.deepcopy(v)
             elif overwrite is True:
-                target[k].extend(v)
+                if isinstance(target[k], list):
+                    target[k].extend(v)
+                else:
+                    target[k] = copy.deepcopy(v)
         elif type(v) == dict:
             if not k in target:
                 target[k] = copy.deepcopy(v)
-            else:
+            elif isinstance(target[k], dict):
                 deepupdate(target[k], v, overwrite=overwrite)
+            else:
+                target[k] = copy.deepcopy(v)
         elif type(v) == set:
             if not k in target:
                 target[k] = v.copy()
@@ -59,6 +65,25 @@ def find_path(dirs, path_to_find):
         if os.path.exists(os.path.join(dir, path_to_find)):
             return dir
     return None
+
+
+def ensure_text(value, encoding="utf8"):
+    if isinstance(value, bytes):
+        return value.decode(encoding)
+    return value
+
+
+def get_output_dir(params, default="cmdb"):
+    if params is None:
+        return os.path.abspath(default)
+    return os.path.abspath(params.get("output_dir", default))
+
+
+def copy_static_assets(data_dir, output_dir):
+    static_src = os.path.join(data_dir, "static")
+    static_dest = os.path.join(output_dir, "static")
+    os.makedirs(output_dir, exist_ok=True)
+    shutil.copytree(static_src, static_dest, dirs_exist_ok=True)
 
 
 def to_bool(s):

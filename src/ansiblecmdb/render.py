@@ -1,5 +1,6 @@
 import os
-import imp
+import importlib.machinery
+import importlib.util
 from mako.template import Template
 from mako.lookup import TemplateLookup
 
@@ -42,10 +43,11 @@ class Render:
 
         return None
 
-    def render(self, hosts, vars={}):
+    def render(self, hosts, vars=None):
         """
         Render a mako or .py file.
         """
+        vars = {} if vars is None else vars
         if self.tpl_file.endswith(".tpl"):
             return self._render_mako(hosts, vars)
         elif self.tpl_file.endswith(".py"):
@@ -53,7 +55,8 @@ class Render:
         else:
             raise ValueError("Don't know how to handle '{0}'".format(self.tpl_file))
 
-    def _render_mako(self, hosts, vars={}):
+    def _render_mako(self, hosts, vars=None):
+        vars = {} if vars is None else vars
         lookup = TemplateLookup(directories=self.tpl_dirs,
                                 default_filters=['decode.utf8'],
                                 input_encoding='utf-8',
@@ -66,6 +69,14 @@ class Render:
                             output_encoding='utf-8')
         return template.render(hosts=hosts, **vars)
 
-    def _render_py(self, hosts, vars={}):
-        module = imp.load_source('r', self.tpl_file)
+    def _load_source(self, module_name, filename):
+        loader = importlib.machinery.SourceFileLoader(module_name, filename)
+        spec = importlib.util.spec_from_loader(module_name, loader)
+        module = importlib.util.module_from_spec(spec)
+        loader.exec_module(module)
+        return module
+
+    def _render_py(self, hosts, vars=None):
+        vars = {} if vars is None else vars
+        module = self._load_source('ansiblecmdb_template', self.tpl_file)
         return module.render(hosts, vars=vars, tpl_dirs=self.tpl_dirs)

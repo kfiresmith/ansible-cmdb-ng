@@ -1,0 +1,8 @@
+# -*-conf-*-
+
+[db]
+db.dev.local
+
+[db:vars]
+simple_list = ["item1", "item2"]  # list string
+simple_dict = {"k1": "v1",    'k2': 'v2'}  # dict string

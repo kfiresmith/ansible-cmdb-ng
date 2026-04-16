@@ -47,22 +47,29 @@ inventory files.
 If you want to run ansible-cmdb directly from the Git repo:
 
     $ cd ansible-cmdb
-    $ export PYTHONPATH="$(readlink -f lib)"
-    $ src/ansible-cmdb
+    $ export PYTHONPATH=lib:src
+    $ python3 src/ansible-cmdb.py --help
+
+For an editable install instead:
+
+    $ python3 -m venv .venv
+    $ . .venv/bin/activate
+    $ python3 -m pip install -e .
+    $ ansible-cmdb --help
 
 # Building
 
-## Build system
+The supported build metadata now lives in `pyproject.toml` and `setup.py`.
+That means standard Python packaging tools work directly.
 
-Ansible-cmdb uses [sla (the Simple Little
-Automator)](https://github.com/fboender/sla) to do builds and run tests.
+Build a wheel from the current checkout:
 
-You don't need to have `sla` installed. You can run rules directly in your
-shell. For example, to run the `test` rule:
+    $ python3 -m pip wheel --no-deps --no-build-isolation . -w dist/
 
-	$ . build.sla && test
+Ansible-cmdb also still ships a `build.sla` helper script for a few local
+workflows. If you want to use it, you can source it directly:
 
-Sla makes everything much easier though.
+    $ . build.sla && test
 
 ## Build targets
 
@@ -81,80 +88,21 @@ The following build targets are available:
 
 ## Build packages and source-ball
 
-To build Debian, RedHat and source-packages for ansible-cmdb you'll need a
-Debian based operating system and you'll have to install the following
-dependencies:
-
-- git
-- make
-- python-markdown
-- zip
-- fakeroot
-- alien
-- Python 'wheel' package
-
-You can then build the packages with
-
-	sla release <VERSION>
-
-where `VERSION` is a (arbitrary) version number.
-
-In order to build releases, your repository will have to be completely clean:
-everything must be commited and there must be no untracked files. If you want
-to build a test release, you can temporary stash your untracked changes:
-
-    git stash -u
+The repository still contains legacy release helpers for source archives and
+distribution packages, but day-to-day development should use the standard wheel
+build shown above.
 
 # Testing
 
-Testing releases:
+Run the test suite from the repository root:
 
-Running from github source:
+    $ PYTHONPATH=lib:src python3 -m unittest discover -s test -p '*.py'
 
-    $ cd ansible-cmdb
-    $ export PYTHONPATH=lib
-    $ src/ansible-cmdb examples/out > ~/cmdb.html
-    $ src/ansible-cmdb -i examples/hosts examples/out > ~/cmdb.html
-    $ src/ansible-cmdb -p local_js=1 -i examples/hosts examples/out > ~/cmdb.html
+Generate a few smoke-test outputs from the example data:
 
-Installing from github source:
-
-    $ cd ansible-cmdb
-    $ sudo python ./setup.py install
-    $ ansible-cmdb ansible-cmdb/examples/out > ~/cmdb.html
-    $ ansible-cmdb -i ansible-cmdb/examples/hosts ansible-cmdb/examples/out > ~/cmdb.html
-    $ ansible-cmdb -p local_js=1 -i ansible-cmdb/examples/hosts ansible-cmdb/examples/out > ~/cmdb.html
-    $ sudo pip uninstall mako
-    $ sudo pip uninstall pyyaml
-    $ sudo pip uninstall ansible-cmdb
-    $ sudo rm /usr/local/bin/ansible-cmdb
-
-Installing from source tarbal:
-
-    $ tar -vxzf ansible-cmdb-*.tar.gz
-    $ cd ansible-cmdb-*
-    $ sudo make install
-    $ ansible-cmdb out > ~/cmdb.html
-    $ ansible-cmdb -i hosts out > ~/cmdb.html
-    $ ansible-cmdb -p local_js=1 -i hosts out > ~/cmdb.html
-    $ cd ansible-cmdb-*
-    $ sudo make uninstall
-
-Installing from .deb file:
-
-    $ dpkg -i -i ansible-cmdb-*.deb
-    $ ansible-cmdb out > ~/cmdb.html
-    $ ansible-cmdb -i hosts out > ~/cmdb.html
-    $ ansible-cmdb -p local_js=1 -i hosts out > ~/cmdb.html
-    $ sudo dpkg --purge ansible-cmdb
-
-Installing from .rpm file:
-
-    $ sudo yum install ansible-cmdb*.rpm
-    $ ansible-cmdb out > ~/cmdb.html
-    $ ansible-cmdb -i hosts out > ~/cmdb.html
-    $ ansible-cmdb -p local_js=1 -i hosts out > ~/cmdb.html
-    $ sudo yum uninstall ansible-cmdb
+    $ PYTHONPATH=lib:src python3 src/ansible-cmdb.py example/out > ~/cmdb.html
+    $ PYTHONPATH=lib:src python3 src/ansible-cmdb.py -i example/hosts example/out > ~/cmdb.html
+    $ PYTHONPATH=lib:src python3 src/ansible-cmdb.py -t html_fancy_split -p output_dir=/tmp/cmdb,local_js=1 -i example/hosts example/out
 
 
 # License

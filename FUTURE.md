@@ -41,7 +41,7 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 29 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 36 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -203,6 +203,11 @@ Audit status:
 - `deepupdate()` now overwrites incompatible targets when a later source
   provides a set, instead of raising or mutating the wrong container type
 - set-to-set updates still merge as unions
+- `Ansible` now records a lightweight per-host merge trace that captures:
+  - the source label
+  - the overwrite mode
+  - the top-level keys merged for each step
+  - the specific `hostvars` keys when host or group vars are applied
 - `test/test.py` covers:
   - scalar-to-list overwrite
   - list-to-set overwrite
@@ -210,12 +215,14 @@ Audit status:
   - nested dict recursion
   - `overwrite=False` preserving existing scalars
   - `overwrite=False` still filling nested missing keys
+  - ordered merge provenance for the precedence fixture host
 
 What is still incomplete:
 
 - merge behavior is explicit now, but it is still generic rather than
-  source-aware
-- provenance-aware merge behavior does not exist yet
+  source-aware in its decision rules
+- provenance is captured as collector-side trace only; it is not yet normalized,
+  persisted, or exposed in exported outputs
 
 Recommendation:
 
@@ -323,6 +330,16 @@ Audit status:
 - smaller template correctness fixes have landed:
   - `html_fancy_defs.html` now uses `isinstance(k, str)`
   - `html_fancy.tpl` now keeps `"Host overview"` consistent with the scroll JS
+- `ansiblecmdb_ng.presenter` now centralizes summary-report presentation
+  helpers for:
+  - default summary columns
+  - column selection
+  - row extraction
+  - text-table width calculation
+- `csv.tpl` and `txt_table.tpl` now delegate their repeated summary-column
+  extraction logic to that presenter layer
+- `test/test.py` now covers presenter column selection and sparse-host value
+  extraction directly
 
 What is still incomplete:
 

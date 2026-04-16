@@ -14,6 +14,7 @@ ROOT_DIR = TEST_DIR.parent
 import ansiblecmdb_ng
 from ansiblecmdb_ng.cli import load_exclude_vars_file, parse_exclude_vars, resolve_exclude_vars
 from ansiblecmdb_ng.parser import HostsParser
+from ansiblecmdb_ng.presenter import column_values, select_columns, summary_columns
 from ansiblecmdb_ng.render import Render
 from ansiblecmdb_ng.util import MERGE_RULES, deepupdate
 from ansiblecmdb_ng.version import get_build_version, get_source_version
@@ -172,6 +173,31 @@ class InventoryTestCase(unittest.TestCase):
             },
         )
 
+    def testMergeTraceCapturesOrderedSources(self):
+        fact_dirs = [fixture("f_precedence", "out")]
+        inventories = [fixture("f_precedence", "hosts")]
+        ansible = ansiblecmdb_ng.Ansible(fact_dirs, inventories)
+        trace = ansible.get_merge_trace("db.dev.local")
+
+        self.assertEqual(
+            [event["source"] for event in trace],
+            [
+                "facts:{0}".format(fixture("f_precedence", "out", "db.dev.local")),
+                "facts:{0}".format(fixture("f_precedence", "out", "db.dev.local")),
+                "inventory:{0}".format(fixture("f_precedence", "hosts")),
+                "host_vars:{0}".format(fixture("f_precedence", "host_vars", "db.dev.local", "00-base.yml")),
+                "host_vars:{0}".format(fixture("f_precedence", "host_vars", "db.dev.local", "10-override.yml")),
+                "group_vars:{0}".format(fixture("f_precedence", "group_vars", "all.yml")),
+                "group_vars:{0}".format(fixture("f_precedence", "group_vars", "db.yml")),
+                "group_vars:{0}".format(fixture("f_precedence", "group_vars", "z_extra", "all.yml")),
+            ],
+        )
+        self.assertEqual(trace[2]["keys"], ["groups", "hostvars"])
+        self.assertEqual(
+            trace[-1]["hostvar_keys"],
+            ["late_group_all", "nested_value", "shared"],
+        )
+
     @unittest.skipUnless(shutil.which("ansible-inventory"), "ansible-inventory is required for YAML inventory tests")
     def testYamlInventoryFileIsLoadedViaAnsibleInventory(self):
         ansible = ansiblecmdb_ng.Ansible([], [fixture("f_inventory_yaml", "inventory.yml")])
@@ -263,6 +289,23 @@ class UtilityTestCase(unittest.TestCase):
                 "overwrite-false": "only populate missing keys and recurse into existing nested dicts",
             },
         )
+
+    def testSummaryColumnsRespectSelectedIds(self):
+        visible_columns = select_columns(summary_columns(include_mac=True), ["name", "mac"])
+        self.assertEqual([column["id"] for column in visible_columns], ["name", "mac"])
+
+    def testSummaryColumnsHandleSparseHosts(self):
+        values = column_values(
+            {
+                "name": "partial.local",
+                "ansible_facts": {
+                    "ansible_distribution": "Debian",
+                    "ansible_distribution_version": "12",
+                },
+            },
+            select_columns(summary_columns(), ["name", "os", "disk_avail"]),
+        )
+        self.assertEqual(values, ["partial.local", "Debian 12", ""])
 
     def testParseExcludeVarsSupportsCommaSeparatedList(self):
         self.assertEqual(

@@ -51,6 +51,7 @@ class Ansible(object):
         self.debug = debug
         self.exclude_vars = exclude_vars or []
         self.hosts = {}
+        self.merge_trace = {}
         self.log = logging.getLogger(__name__)
         self._ansible_inventory_loaded_paths = set()
 
@@ -210,7 +211,11 @@ class Ansible(object):
 
         dyninv_parser = parser.DynInvParser(stdout.decode('utf8'))
         for hostname, key_values in dyninv_parser.hosts.items():
-            self.update_host(hostname, key_values)
+            self.update_host(
+                hostname,
+                key_values,
+                merge_source='ansible-inventory:{0}'.format(inventory_path),
+            )
         self._ansible_inventory_loaded_paths.add(os.path.abspath(inventory_path))
         return True
 
@@ -239,7 +244,11 @@ class Ansible(object):
         # Parse inventory and apply it to the hosts
         hosts_parser = parser.HostsParser(hosts_contents)
         for hostname, key_values in hosts_parser.hosts.items():
-            self.update_host(hostname, key_values)
+            self.update_host(
+                hostname,
+                key_values,
+                merge_source='inventory:{0}'.format(inventory_path),
+            )
 
     def _parse_hostvar_dir(self, inventory_path):
         """
@@ -310,9 +319,19 @@ class Ansible(object):
         if hostname == "all":
             # Hostname 'all' is special and applies to all hosts
             for hostname in self.hosts_all():
-                self.update_host(hostname, {'hostvars': self._prune_hostvars(invars)}, overwrite=False)
+                self.update_host(
+                    hostname,
+                    {'hostvars': self._prune_hostvars(invars)},
+                    overwrite=False,
+                    merge_source='host_vars:{0}'.format(path),
+                )
         else:
-            self.update_host(hostname, {'hostvars': self._prune_hostvars(invars)}, overwrite=True)
+            self.update_host(
+                hostname,
+                {'hostvars': self._prune_hostvars(invars)},
+                overwrite=True,
+                merge_source='host_vars:{0}'.format(path),
+            )
 
     def _parse_groupvar_dir(self, inventory_path):
         """
@@ -353,10 +372,20 @@ class Ansible(object):
                 if groupname == 'all':
                     # groupname 'all' is special and applies to all hosts.
                     for hostname in self.hosts_all():
-                        self.update_host(hostname, {'hostvars': self._prune_hostvars(invars)}, overwrite=False)
+                        self.update_host(
+                            hostname,
+                            {'hostvars': self._prune_hostvars(invars)},
+                            overwrite=False,
+                            merge_source='group_vars:{0}'.format(full_path),
+                        )
                 else:
                     for hostname in self.hosts_in_group(groupname):
-                        self.update_host(hostname, {'hostvars': self._prune_hostvars(invars)}, overwrite=False)
+                        self.update_host(
+                            hostname,
+                            {'hostvars': self._prune_hostvars(invars)},
+                            overwrite=False,
+                            merge_source='group_vars:{0}'.format(full_path),
+                        )
 
     def _parse_fact_dir(self, fact_dir, fact_cache=False):
         """
@@ -387,8 +416,9 @@ class Ansible(object):
                 # which omits the "ansible_facts" parent key added by the setup module
                 if fact_cache:
                     x = json.loads('{ "ansible_facts": ' + ''.join(s) + ' }')
-                self.update_host(hostname, x)
-                self.update_host(hostname, {'name': hostname})
+                merge_source = 'facts:{0}'.format(os.path.join(fact_dir, fname))
+                self.update_host(hostname, x, merge_source=merge_source)
+                self.update_host(hostname, {'name': hostname}, merge_source=merge_source)
             except ValueError as e:
                 # Ignore non-JSON files (and bonus errors)
                 self.log.warning("Error parsing: %s: %s" % (fname, e))
@@ -416,12 +446,30 @@ class Ansible(object):
 
             dyninv_parser = parser.DynInvParser(stdout.decode('utf8'))
             for hostname, key_values in dyninv_parser.hosts.items():
-                self.update_host(hostname, key_values)
+                self.update_host(
+                    hostname,
+                    key_values,
+                    merge_source='dynamic_inventory:{0}'.format(script),
+                )
         except OSError as err:
             sys.stderr.write("Exception while executing dynamic inventory script '{0}':\n\n".format(script))
             sys.stderr.write(str(err) + '\n')
 
-    def update_host(self, hostname, key_values, overwrite=True):
+    def _record_merge_event(self, hostname, key_values, overwrite=True, merge_source=None):
+        if merge_source is None:
+            return
+
+        event = {
+            'source': merge_source,
+            'overwrite': overwrite,
+            'keys': sorted(key_values.keys()),
+        }
+        if 'hostvars' in key_values and isinstance(key_values['hostvars'], dict):
+            event['hostvar_keys'] = sorted(key_values['hostvars'].keys())
+
+        self.merge_trace.setdefault(hostname, []).append(event)
+
+    def update_host(self, hostname, key_values, overwrite=True, merge_source=None):
         """
         Update a hosts information. This is called by various collectors such
         as the ansible setup module output and the hosts parser to add
@@ -436,8 +484,22 @@ class Ansible(object):
         if 'hostvars' in key_values:
             key_values = copy.deepcopy(key_values)
             key_values['hostvars'] = self._prune_hostvars(key_values['hostvars'])
+        self._record_merge_event(
+            hostname,
+            key_values,
+            overwrite=overwrite,
+            merge_source=merge_source,
+        )
         util.deepupdate(host_info, key_values, overwrite=overwrite)
         self.hosts[hostname] = host_info
+
+    def get_merge_trace(self, hostname=None):
+        """
+        Return merge provenance captured while collecting data.
+        """
+        if hostname is not None:
+            return copy.deepcopy(self.merge_trace.get(hostname, []))
+        return copy.deepcopy(self.merge_trace)
 
     def hosts_all(self):
         """

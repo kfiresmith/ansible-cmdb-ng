@@ -16,7 +16,18 @@ ROOT_DIR = TEST_DIR.parent
 import ansiblecmdb_ng
 from ansiblecmdb_ng.cli import load_exclude_vars_file, parse_exclude_vars, resolve_exclude_vars
 from ansiblecmdb_ng.parser import HostsParser
-from ansiblecmdb_ng.normalized import HostSummaryRecord, normalize_host_summary, normalized_host_summaries
+from ansiblecmdb_ng.normalized import (
+    HostAddressRecord,
+    HostDataset,
+    HostGroupRecord,
+    HostInterfaceRecord,
+    HostMountRecord,
+    HostSummaryRecord,
+    normalize_host_dataset,
+    normalize_host_summary,
+    normalized_host_datasets,
+    normalized_host_summaries,
+)
 from ansiblecmdb_ng.presenter import (
     column_values,
     host_all_ipv6,
@@ -823,6 +834,145 @@ class UtilityTestCase(unittest.TestCase):
         }
         self.assertEqual(
             [record.name for record in normalized_host_summaries(hosts)],
+            ["a.local", "z.local"],
+        )
+
+    def testNormalizeHostDatasetIncludesGroupsInterfacesAndMounts(self):
+        host = {
+            "name": "app01.example.com",
+            "groups": {"apps", "linux"},
+            "ansible_facts": {
+                "ansible_fqdn": "app01.example.com",
+                "ansible_default_ipv4": {"address": "10.20.30.40"},
+                "ansible_distribution": "Debian",
+                "ansible_distribution_version": "12",
+                "ansible_system": "Linux",
+                "ansible_kernel": "6.1.0",
+                "ansible_architecture": "x86_64",
+                "ansible_userspace_architecture": "x86_64",
+                "ansible_virtualization_type": "vmware",
+                "ansible_virtualization_role": "guest",
+                "ansible_processor": ["0", "Intel Xeon"],
+                "ansible_processor_vcpus": 4,
+                "ansible_memtotal_mb": 4096,
+                "ansible_mounts": [
+                    {
+                        "mount": "/",
+                        "device": "/dev/sda1",
+                        "fstype": "ext4",
+                        "size_total": 20 * 1073741824,
+                        "size_available": 8 * 1073741824,
+                    }
+                ],
+                "ansible_interfaces": ["eth0"],
+                "ansible_eth0": {
+                    "active": True,
+                    "macaddress": "00:11:22:33:44:55",
+                    "mtu": 1500,
+                    "type": "ether",
+                    "ipv4": {
+                        "address": "10.20.30.40",
+                        "network": "10.20.30.0",
+                        "netmask": "255.255.255.0",
+                    },
+                    "ipv4_secondaries": [
+                        {
+                            "address": "10.20.30.41",
+                            "network": "10.20.30.0",
+                            "netmask": "255.255.255.0",
+                        }
+                    ],
+                    "ipv6": [
+                        {
+                            "address": "fe80::1",
+                            "prefix": 64,
+                            "scope": "link",
+                        }
+                    ],
+                },
+            },
+        }
+        self.assertEqual(
+            normalize_host_dataset(host),
+            HostDataset(
+                summary=HostSummaryRecord(
+                    name="app01.example.com",
+                    fqdn="app01.example.com",
+                    main_ip="10.20.30.40",
+                    os_name="Debian",
+                    os_version="12",
+                    system_type="Linux",
+                    kernel="6.1.0",
+                    arch_hardware="x86_64",
+                    arch_userspace="x86_64",
+                    virt_type="vmware",
+                    virt_role="guest",
+                    cpu_type="Intel Xeon",
+                    vcpus=4,
+                    ram_gib=4.0,
+                    root_disk_total_gib=20.0,
+                    root_disk_free_gib=8.0,
+                ),
+                groups=(
+                    HostGroupRecord(name="apps"),
+                    HostGroupRecord(name="linux"),
+                ),
+                interfaces=(
+                    HostInterfaceRecord(
+                        name="eth0",
+                        active=True,
+                        macaddress="00:11:22:33:44:55",
+                        mtu="1500",
+                        interface_type="ether",
+                        ipv4_addresses=(
+                            HostAddressRecord(
+                                family="ipv4",
+                                address="10.20.30.40",
+                                network="10.20.30.0",
+                                netmask="255.255.255.0",
+                                prefix="",
+                                scope="",
+                            ),
+                            HostAddressRecord(
+                                family="ipv4",
+                                address="10.20.30.41",
+                                network="10.20.30.0",
+                                netmask="255.255.255.0",
+                                prefix="",
+                                scope="",
+                            ),
+                        ),
+                        ipv6_addresses=(
+                            HostAddressRecord(
+                                family="ipv6",
+                                address="fe80::1",
+                                network="",
+                                netmask="",
+                                prefix="64",
+                                scope="link",
+                            ),
+                        ),
+                    ),
+                ),
+                mounts=(
+                    HostMountRecord(
+                        mount="/",
+                        device="/dev/sda1",
+                        fstype="ext4",
+                        size_total_gib=20.0,
+                        size_available_gib=8.0,
+                    ),
+                ),
+            ),
+        )
+
+    def testNormalizedHostDatasetsAreSortedByHostname(self):
+        hosts = {
+            "z.local": {"name": "z.local", "ansible_facts": {}},
+            "a.local": {"name": "a.local", "ansible_facts": {}},
+        }
+        self.assertEqual(
+            [dataset.summary.name for dataset in normalized_host_datasets(hosts)],
             ["a.local", "z.local"],
         )
 

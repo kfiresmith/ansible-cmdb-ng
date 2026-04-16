@@ -5,6 +5,8 @@ from ansiblecmdb_ng.presenter import (
     host_arch_userspace,
     host_cpu_type,
     host_fqdn,
+    host_groups,
+    host_interface_details,
     host_kernel,
     host_main_ip,
     host_os_name,
@@ -39,6 +41,49 @@ class HostSummaryRecord:
     root_disk_free_gib: float
 
 
+@dataclass(frozen=True)
+class HostGroupRecord:
+    name: str
+
+
+@dataclass(frozen=True)
+class HostAddressRecord:
+    family: str
+    address: str
+    network: str
+    netmask: str
+    prefix: str
+    scope: str
+
+
+@dataclass(frozen=True)
+class HostInterfaceRecord:
+    name: str
+    active: bool
+    macaddress: str
+    mtu: str
+    interface_type: str
+    ipv4_addresses: tuple
+    ipv6_addresses: tuple
+
+
+@dataclass(frozen=True)
+class HostMountRecord:
+    mount: str
+    device: str
+    fstype: str
+    size_total_gib: float
+    size_available_gib: float
+
+
+@dataclass(frozen=True)
+class HostDataset:
+    summary: HostSummaryRecord
+    groups: tuple
+    interfaces: tuple
+    mounts: tuple
+
+
 def normalize_host_summary(host):
     vcpus = host_vcpus(host)
     return HostSummaryRecord(
@@ -61,8 +106,112 @@ def normalize_host_summary(host):
     )
 
 
+def _normalize_ipv4_addresses(details):
+    addresses = []
+    primary = details.get("ipv4")
+    if isinstance(primary, dict):
+        addresses.append(primary)
+    secondaries = details.get("ipv4_secondaries")
+    if isinstance(secondaries, list):
+        addresses.extend(
+            secondary for secondary in secondaries if isinstance(secondary, dict)
+        )
+    return tuple(
+        HostAddressRecord(
+            family="ipv4",
+            address=address.get("address", ""),
+            network=address.get("network", ""),
+            netmask=address.get("netmask", ""),
+            prefix="",
+            scope="",
+        )
+        for address in addresses
+        if address.get("address")
+    )
+
+
+def _normalize_ipv6_addresses(details):
+    addresses = details.get("ipv6")
+    if not isinstance(addresses, list):
+        return tuple()
+    return tuple(
+        HostAddressRecord(
+            family="ipv6",
+            address=address.get("address", ""),
+            network="",
+            netmask="",
+            prefix=str(address.get("prefix", "")),
+            scope=address.get("scope", ""),
+        )
+        for address in addresses
+        if isinstance(address, dict) and address.get("address")
+    )
+
+
+def normalize_host_groups(host):
+    return tuple(HostGroupRecord(name=name) for name in host_groups(host))
+
+
+def normalize_host_interfaces(host):
+    interfaces = []
+    for iface in host_interface_details(host):
+        details = iface.get("details")
+        if not isinstance(details, dict):
+            details = {}
+        interfaces.append(
+            HostInterfaceRecord(
+                name=iface.get("name", "Unknown"),
+                active=bool(details.get("active", False)),
+                macaddress=details.get("macaddress", ""),
+                mtu=str(details.get("mtu", "")) if details.get("mtu") is not None else "",
+                interface_type=details.get("type", ""),
+                ipv4_addresses=_normalize_ipv4_addresses(details),
+                ipv6_addresses=_normalize_ipv6_addresses(details),
+            )
+        )
+    return tuple(interfaces)
+
+
+def normalize_host_mounts(host):
+    facts = host.get("ansible_facts", {})
+    mounts = facts.get("ansible_mounts", [])
+    if not isinstance(mounts, list):
+        return tuple()
+
+    normalized = []
+    for mount in mounts:
+        if not isinstance(mount, dict):
+            continue
+        normalized.append(
+            HostMountRecord(
+                mount=mount.get("mount", ""),
+                device=mount.get("device", ""),
+                fstype=mount.get("fstype", ""),
+                size_total_gib=round((mount.get("size_total", 0) or 0) / 1073741824.0, 1),
+                size_available_gib=round((mount.get("size_available", 0) or 0) / 1073741824.0, 1),
+            )
+        )
+    return tuple(normalized)
+
+
+def normalize_host_dataset(host):
+    return HostDataset(
+        summary=normalize_host_summary(host),
+        groups=normalize_host_groups(host),
+        interfaces=normalize_host_interfaces(host),
+        mounts=normalize_host_mounts(host),
+    )
+
+
 def normalized_host_summaries(hosts):
     return [
         normalize_host_summary(host)
+        for _, host in sorted(hosts.items())
+    ]
+
+
+def normalized_host_datasets(hosts):
+    return [
+        normalize_host_dataset(host)
         for _, host in sorted(hosts.items())
     ]

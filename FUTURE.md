@@ -774,20 +774,27 @@ Status:
 Audit status:
 
 - `ansiblecmdb_ng.normalized` now introduces a first normalized dataclass layer
-  with `HostSummaryRecord`
+  with `HostSummaryRecord` and a richer `HostDataset` wrapper
 - host-summary normalization now lives in one Python place instead of being
   reconstructed ad hoc by the SQL template
-- `sql.tpl` now consumes normalized host summary records rather than calling
-  raw host presenter helpers inline for each field
+- host datasets can now carry normalized related collections for:
+  - groups
+  - interfaces
+  - per-interface IPv4/IPv6 addresses
+  - mounts
+- `sql.tpl` now consumes normalized host datasets rather than calling raw host
+  presenter helpers inline for each field
 - `test/test.py` now covers:
   - normalized host-summary values for Windows-style host data
+  - normalized dataset values for groups, interfaces, addresses, and mounts
   - deterministic ordering of normalized host summary output
+  - deterministic ordering of normalized host dataset output
   - the existing SQL-render regression path on top of the normalized records
 
 What is still incomplete:
 
-- only the host summary slice is normalized so far; related collections such as
-  groups, interfaces, addresses, mounts, and provenance remain future work
+- provenance and source metadata are still not carried inside the normalized
+  dataset itself
 - other renderers still consume raw host dicts and presenter helpers directly
 - output escaping is still template-driven rather than centralized in the
   normalized layer

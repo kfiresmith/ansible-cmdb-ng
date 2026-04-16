@@ -77,11 +77,21 @@ class HostMountRecord:
 
 
 @dataclass(frozen=True)
+class HostProvenanceRecord:
+    source: str
+    context: str
+    overwrite: bool
+    keys: tuple
+    hostvar_keys: tuple
+
+
+@dataclass(frozen=True)
 class HostDataset:
     summary: HostSummaryRecord
     groups: tuple
     interfaces: tuple
     mounts: tuple
+    provenance: tuple
 
 
 @dataclass(frozen=True)
@@ -203,27 +213,46 @@ def normalize_host_mounts(host):
     return tuple(normalized)
 
 
-def normalize_host_dataset(host):
+def normalize_host_provenance(hostname, merge_trace=None):
+    trace = {} if merge_trace is None else merge_trace
+    return tuple(
+        HostProvenanceRecord(
+            source=event.get("source", ""),
+            context=event.get("context", ""),
+            overwrite=bool(event.get("overwrite", False)),
+            keys=tuple(event.get("keys", [])),
+            hostvar_keys=tuple(event.get("hostvar_keys", [])),
+        )
+        for event in trace.get(hostname, [])
+        if isinstance(event, dict)
+    )
+
+
+def normalize_host_dataset(host, provenance=()):
     return HostDataset(
         summary=normalize_host_summary(host),
         groups=normalize_host_groups(host),
         interfaces=normalize_host_interfaces(host),
         mounts=normalize_host_mounts(host),
+        provenance=tuple(provenance),
     )
 
 
-def normalize_inventory(hosts):
+def normalize_inventory(hosts, merge_trace=None):
     return NormalizedInventory(
         hosts=tuple(
-            normalize_host_dataset(host)
-            for _, host in sorted(hosts.items())
+            normalize_host_dataset(
+                host,
+                provenance=normalize_host_provenance(hostname, merge_trace),
+            )
+            for hostname, host in sorted(hosts.items())
         )
     )
 
 
-def normalized_host_summaries(hosts):
-    return list(normalize_inventory(hosts).host_summaries)
+def normalized_host_summaries(hosts, merge_trace=None):
+    return list(normalize_inventory(hosts, merge_trace=merge_trace).host_summaries)
 
 
-def normalized_host_datasets(hosts):
-    return list(normalize_inventory(hosts).hosts)
+def normalized_host_datasets(hosts, merge_trace=None):
+    return list(normalize_inventory(hosts, merge_trace=merge_trace).hosts)

@@ -22,6 +22,7 @@ from ansiblecmdb_ng.normalized import (
     HostGroupRecord,
     HostInterfaceRecord,
     HostMountRecord,
+    HostProvenanceRecord,
     HostSummaryRecord,
     NormalizedInventory,
     normalize_inventory,
@@ -965,6 +966,7 @@ class UtilityTestCase(unittest.TestCase):
                         size_available_gib=8.0,
                     ),
                 ),
+                provenance=(),
             ),
         )
 
@@ -1009,6 +1011,7 @@ class UtilityTestCase(unittest.TestCase):
                         groups=(HostGroupRecord(name="a"),),
                         interfaces=(),
                         mounts=(),
+                        provenance=(),
                     ),
                     HostDataset(
                         summary=HostSummaryRecord(
@@ -1032,6 +1035,79 @@ class UtilityTestCase(unittest.TestCase):
                         groups=(HostGroupRecord(name="b"),),
                         interfaces=(),
                         mounts=(),
+                        provenance=(),
+                    ),
+                ),
+            ),
+        )
+
+    def testNormalizeInventoryCarriesMergeProvenanceIntoDatasets(self):
+        hosts = {
+            "app.local": {
+                "name": "app.local",
+                "groups": {"apps"},
+                "ansible_facts": {},
+            }
+        }
+        merge_trace = {
+            "app.local": [
+                {
+                    "source": "facts:/tmp/app.local",
+                    "context": "facts",
+                    "overwrite": True,
+                    "keys": ["ansible_facts", "name"],
+                },
+                {
+                    "source": "host_vars:/tmp/host_vars/app.local.yml",
+                    "context": "host_vars_host",
+                    "overwrite": False,
+                    "keys": ["hostvars"],
+                    "hostvar_keys": ["owner", "role"],
+                },
+            ]
+        }
+        self.assertEqual(
+            normalize_inventory(hosts, merge_trace=merge_trace),
+            NormalizedInventory(
+                hosts=(
+                    HostDataset(
+                        summary=HostSummaryRecord(
+                            name="app.local",
+                            fqdn="",
+                            main_ip="",
+                            os_name="",
+                            os_version="",
+                            system_type="",
+                            kernel="",
+                            arch_hardware="",
+                            arch_userspace="",
+                            virt_type="?",
+                            virt_role="?",
+                            cpu_type="",
+                            vcpus=0,
+                            ram_gib=0.0,
+                            root_disk_total_gib=0.0,
+                            root_disk_free_gib=0.0,
+                        ),
+                        groups=(HostGroupRecord(name="apps"),),
+                        interfaces=(),
+                        mounts=(),
+                        provenance=(
+                            HostProvenanceRecord(
+                                source="facts:/tmp/app.local",
+                                context="facts",
+                                overwrite=True,
+                                keys=("ansible_facts", "name"),
+                                hostvar_keys=(),
+                            ),
+                            HostProvenanceRecord(
+                                source="host_vars:/tmp/host_vars/app.local.yml",
+                                context="host_vars_host",
+                                overwrite=False,
+                                keys=("hostvars",),
+                                hostvar_keys=("owner", "role"),
+                            ),
+                        ),
                     ),
                 ),
             ),

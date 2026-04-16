@@ -315,7 +315,9 @@ def render_output(options, fact_dirs, params, hosts_files, log, data_dir, exclud
         return 1
 
     try:
-        output = renderer.render(ansible.get_hosts(), params)
+        render_params = dict(params)
+        render_params.setdefault("merge_trace", ansible.get_merge_trace())
+        output = renderer.render(ansible.get_hosts(), render_params)
         if output:
             if isinstance(output, str):
                 sys.stdout.write(output.lstrip())

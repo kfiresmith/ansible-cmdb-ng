@@ -786,13 +786,23 @@ Audit status:
   - interfaces
   - per-interface IPv4/IPv6 addresses
   - mounts
+- host datasets now also carry normalized ordered provenance records including:
+  - source labels
+  - merge contexts
+  - overwrite modes
+  - merged key lists
+  - merged hostvar key lists when applicable
 - `normalize_inventory(hosts)` now provides one explicit normalized dataset API
   that downstream sinks can consume instead of calling separate list helpers
+- the CLI render path now passes collector merge traces into template params so
+  downstream sinks can opt into provenance-aware normalization without changing
+  the raw host payload shape
 - `sql.tpl` now consumes normalized host datasets rather than calling raw host
   presenter helpers inline for each field
 - `test/test.py` now covers:
   - normalized host-summary values for Windows-style host data
   - normalized dataset values for groups, interfaces, addresses, and mounts
+  - normalized provenance records carried in host datasets
   - the top-level normalized inventory boundary and ordering behavior
   - deterministic ordering of normalized host summary output
   - deterministic ordering of normalized host dataset output
@@ -800,8 +810,6 @@ Audit status:
 
 What is still incomplete:
 
-- provenance and source metadata are still not carried inside the normalized
-  dataset itself
 - other renderers still consume raw host dicts and presenter helpers directly
 - output escaping is still template-driven rather than centralized in the
   normalized layer

@@ -60,7 +60,7 @@ from ansiblecmdb_ng.presenter import (
     summary_columns,
 )
 from ansiblecmdb_ng.render import Render
-from ansiblecmdb_ng.util import MERGE_RULES, deepupdate
+from ansiblecmdb_ng.util import MERGE_RULES, MERGE_SOURCE_POLICIES, deepupdate, resolve_merge_overwrite
 from ansiblecmdb_ng.version import get_build_version, get_source_version
 
 
@@ -245,6 +245,19 @@ class InventoryTestCase(unittest.TestCase):
                 "group_vars:{0}".format(fixture("f_precedence", "group_vars", "z_extra", "all.yml")),
             ],
         )
+        self.assertEqual(
+            [event["context"] for event in trace],
+            [
+                "facts",
+                "facts",
+                "inventory",
+                "host_vars_host",
+                "host_vars_host",
+                "group_vars_all",
+                "group_vars_group",
+                "group_vars_all",
+            ],
+        )
         self.assertEqual(trace[2]["keys"], ["groups", "hostvars"])
         self.assertEqual(
             trace[-1]["hostvar_keys"],
@@ -377,6 +390,57 @@ class UtilityTestCase(unittest.TestCase):
                 "overwrite-false": "only populate missing keys and recurse into existing nested dicts",
             },
         )
+
+    def testMergeSourcePoliciesDocumentCurrentContexts(self):
+        self.assertEqual(
+            MERGE_SOURCE_POLICIES,
+            {
+                "facts": {
+                    "overwrite": True,
+                    "description": "facts refresh the current host payload",
+                },
+                "inventory": {
+                    "overwrite": True,
+                    "description": "inventory entries define the current host and group baseline",
+                },
+                "ansible_inventory": {
+                    "overwrite": True,
+                    "description": "ansible-inventory output defines the current structured inventory baseline",
+                },
+                "structured_inventory": {
+                    "overwrite": True,
+                    "description": "built-in structured inventory fallback defines the current inventory baseline",
+                },
+                "dynamic_inventory": {
+                    "overwrite": True,
+                    "description": "dynamic inventory output defines the current inventory baseline",
+                },
+                "host_vars_all": {
+                    "overwrite": False,
+                    "description": "host_vars/all only fills missing values for every host",
+                },
+                "host_vars_host": {
+                    "overwrite": True,
+                    "description": "host-specific host_vars override earlier hostvars",
+                },
+                "group_vars_all": {
+                    "overwrite": False,
+                    "description": "group_vars/all only fills missing values for every host",
+                },
+                "group_vars_group": {
+                    "overwrite": False,
+                    "description": "group-specific group_vars only fill missing values after inventory parsing",
+                },
+            },
+        )
+
+    def testResolveMergeOverwriteUsesSourceAwarePolicies(self):
+        self.assertTrue(resolve_merge_overwrite("facts"))
+        self.assertTrue(resolve_merge_overwrite("inventory"))
+        self.assertFalse(resolve_merge_overwrite("host_vars_all"))
+        self.assertTrue(resolve_merge_overwrite("host_vars_host"))
+        self.assertFalse(resolve_merge_overwrite("group_vars_group"))
+        self.assertFalse(resolve_merge_overwrite("facts", overwrite=False))
 
     def testSummaryColumnsRespectSelectedIds(self):
         visible_columns = select_columns(summary_columns(include_mac=True), ["name", "mac"])

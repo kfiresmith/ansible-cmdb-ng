@@ -225,6 +225,7 @@ class Ansible(object):
             self.update_host(
                 hostname,
                 key_values,
+                merge_context='ansible_inventory',
                 merge_source='ansible-inventory:{0}'.format(inventory_path),
             )
         self._ansible_inventory_loaded_paths.add(os.path.abspath(inventory_path))
@@ -254,6 +255,7 @@ class Ansible(object):
             self.update_host(
                 hostname,
                 key_values,
+                merge_context='structured_inventory',
                 merge_source='structured_inventory:{0}'.format(inventory_path),
             )
         return True
@@ -286,6 +288,7 @@ class Ansible(object):
             self.update_host(
                 hostname,
                 key_values,
+                merge_context='inventory',
                 merge_source='inventory:{0}'.format(inventory_path),
             )
 
@@ -361,14 +364,14 @@ class Ansible(object):
                 self.update_host(
                     hostname,
                     {'hostvars': self._prune_hostvars(invars)},
-                    overwrite=False,
+                    merge_context='host_vars_all',
                     merge_source='host_vars:{0}'.format(path),
                 )
         else:
             self.update_host(
                 hostname,
                 {'hostvars': self._prune_hostvars(invars)},
-                overwrite=True,
+                merge_context='host_vars_host',
                 merge_source='host_vars:{0}'.format(path),
             )
 
@@ -414,7 +417,7 @@ class Ansible(object):
                         self.update_host(
                             hostname,
                             {'hostvars': self._prune_hostvars(invars)},
-                            overwrite=False,
+                            merge_context='group_vars_all',
                             merge_source='group_vars:{0}'.format(full_path),
                         )
                 else:
@@ -422,7 +425,7 @@ class Ansible(object):
                         self.update_host(
                             hostname,
                             {'hostvars': self._prune_hostvars(invars)},
-                            overwrite=False,
+                            merge_context='group_vars_group',
                             merge_source='group_vars:{0}'.format(full_path),
                         )
 
@@ -456,8 +459,8 @@ class Ansible(object):
                 if fact_cache:
                     x = json.loads('{ "ansible_facts": ' + ''.join(s) + ' }')
                 merge_source = 'facts:{0}'.format(os.path.join(fact_dir, fname))
-                self.update_host(hostname, x, merge_source=merge_source)
-                self.update_host(hostname, {'name': hostname}, merge_source=merge_source)
+                self.update_host(hostname, x, merge_context='facts', merge_source=merge_source)
+                self.update_host(hostname, {'name': hostname}, merge_context='facts', merge_source=merge_source)
             except ValueError as e:
                 # Ignore non-JSON files (and bonus errors)
                 self.log.warning("Error parsing: %s: %s" % (fname, e))
@@ -488,18 +491,20 @@ class Ansible(object):
                 self.update_host(
                     hostname,
                     key_values,
+                    merge_context='dynamic_inventory',
                     merge_source='dynamic_inventory:{0}'.format(script),
                 )
         except OSError as err:
             sys.stderr.write("Exception while executing dynamic inventory script '{0}':\n\n".format(script))
             sys.stderr.write(str(err) + '\n')
 
-    def _record_merge_event(self, hostname, key_values, overwrite=True, merge_source=None):
+    def _record_merge_event(self, hostname, key_values, overwrite=True, merge_source=None, merge_context=None):
         if merge_source is None:
             return
 
         event = {
             'source': merge_source,
+            'context': merge_context,
             'overwrite': overwrite,
             'keys': sorted(key_values.keys()),
         }
@@ -508,7 +513,7 @@ class Ansible(object):
 
         self.merge_trace.setdefault(hostname, []).append(event)
 
-    def update_host(self, hostname, key_values, overwrite=True, merge_source=None):
+    def update_host(self, hostname, key_values, overwrite=None, merge_source=None, merge_context=None):
         """
         Update a hosts information. This is called by various collectors such
         as the ansible setup module output and the hosts parser to add
@@ -523,11 +528,13 @@ class Ansible(object):
         if 'hostvars' in key_values:
             key_values = copy.deepcopy(key_values)
             key_values['hostvars'] = self._prune_hostvars(key_values['hostvars'])
+        overwrite = util.resolve_merge_overwrite(merge_context=merge_context, overwrite=overwrite)
         self._record_merge_event(
             hostname,
             key_values,
             overwrite=overwrite,
             merge_source=merge_source,
+            merge_context=merge_context,
         )
         util.deepupdate(host_info, key_values, overwrite=overwrite)
         self.hosts[hostname] = host_info

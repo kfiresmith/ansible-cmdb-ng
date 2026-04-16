@@ -12,6 +12,45 @@ MERGE_RULES = {
     "overwrite-false": "only populate missing keys and recurse into existing nested dicts",
 }
 
+MERGE_SOURCE_POLICIES = {
+    "facts": {
+        "overwrite": True,
+        "description": "facts refresh the current host payload",
+    },
+    "inventory": {
+        "overwrite": True,
+        "description": "inventory entries define the current host and group baseline",
+    },
+    "ansible_inventory": {
+        "overwrite": True,
+        "description": "ansible-inventory output defines the current structured inventory baseline",
+    },
+    "structured_inventory": {
+        "overwrite": True,
+        "description": "built-in structured inventory fallback defines the current inventory baseline",
+    },
+    "dynamic_inventory": {
+        "overwrite": True,
+        "description": "dynamic inventory output defines the current inventory baseline",
+    },
+    "host_vars_all": {
+        "overwrite": False,
+        "description": "host_vars/all only fills missing values for every host",
+    },
+    "host_vars_host": {
+        "overwrite": True,
+        "description": "host-specific host_vars override earlier hostvars",
+    },
+    "group_vars_all": {
+        "overwrite": False,
+        "description": "group_vars/all only fills missing values for every host",
+    },
+    "group_vars_group": {
+        "overwrite": False,
+        "description": "group-specific group_vars only fill missing values after inventory parsing",
+    },
+}
+
 
 def is_executable(path):
     """
@@ -55,6 +94,14 @@ def deepupdate(target, src, overwrite=True):
             target[k].update(v)
         else:
             target[k] = _copy_merge_value(v)
+
+
+def resolve_merge_overwrite(merge_context=None, overwrite=None):
+    if overwrite is not None:
+        return overwrite
+    if merge_context in MERGE_SOURCE_POLICIES:
+        return MERGE_SOURCE_POLICIES[merge_context]["overwrite"]
+    return True
 
 
 def _copy_merge_value(value):

@@ -41,7 +41,7 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 62 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 64 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -210,8 +210,19 @@ Audit status:
 - `deepupdate()` now overwrites incompatible targets when a later source
   provides a set, instead of raising or mutating the wrong container type
 - set-to-set updates still merge as unions
+- merge decisions now come from explicit source-aware merge contexts for:
+  - facts
+  - inventory
+  - ansible-inventory
+  - structured inventory fallback
+  - dynamic inventory
+  - `host_vars/all`
+  - host-specific `host_vars`
+  - `group_vars/all`
+  - group-specific `group_vars`
 - `Ansible` now records a lightweight per-host merge trace that captures:
   - the source label
+  - the merge context
   - the overwrite mode
   - the top-level keys merged for each step
   - the specific `hostvars` keys when host or group vars are applied
@@ -222,18 +233,19 @@ Audit status:
   - nested dict recursion
   - `overwrite=False` preserving existing scalars
   - `overwrite=False` still filling nested missing keys
+  - source-aware merge policy resolution
+  - ordered merge contexts for the precedence fixture host
   - ordered merge provenance for the precedence fixture host
 
 What is still incomplete:
 
-- merge behavior is explicit now, but it is still generic rather than
-  source-aware in its decision rules
 - provenance is captured as collector-side trace only; it is not yet normalized,
   persisted, or exposed in exported outputs
 
 Recommendation:
 
-- keep this on the future-work list, but as hardening, not as an unfixed crash
+- keep the remaining provenance work on the future-work list as hardening, not
+  as an unfixed crash
 
 #### Improve dynamic inventory support
 

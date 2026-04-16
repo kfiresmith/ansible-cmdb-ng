@@ -15,7 +15,7 @@ durable place that shows both what is already done and what still needs work.
 | `P1` | [Fix parser comments and `:vars` handling](#fix-parser-comments-and-vars-handling) | Completed |
 | `P1` | [Stop nondeterministic traversal order](#stop-nondeterministic-traversal-order) | Completed |
 | `P1` | [Fix deep merge semantics](#fix-deep-merge-semantics) | Partially completed |
-| `P1` | [Improve dynamic inventory support](#improve-dynamic-inventory-support) | Partially completed |
+| `P1` | [Improve dynamic inventory support](#improve-dynamic-inventory-support) | Completed |
 | `P1` | [Make rendering robust to partial facts](#make-rendering-robust-to-partial-facts) | Partially completed |
 | `P1` | [Fix split-output templates to honor `output_dir`](#fix-split-output-templates-to-honor-output-dir) | Completed |
 | `P1` | [Fix `local_js=1` asset handling](#fix-local-js-asset-handling) | Completed |
@@ -33,7 +33,6 @@ durable place that shows both what is already done and what still needs work.
 ## Current Focus
 
 - merge hardening
-- dynamic inventory evolution
 - the longer-term PostgreSQL and Django architecture
 
 ## Current Verification Baseline
@@ -237,7 +236,7 @@ Recommendation:
 
 #### Improve dynamic inventory support
 
-Status: Partially completed
+Status: Completed
 
 Audit status:
 
@@ -268,17 +267,15 @@ Audit status:
 - `DynInvParser` now preserves top-level `all` group host discovery and vars
   without adding `all` to the rendered group list
 
-What is still incomplete:
+Follow-up:
 
-- inventory handling still falls back to executable scripts or legacy parsing
-  when `ansible-inventory` is unavailable
-- there is still no Ansible Python API integration
-- broader constructed-inventory compatibility still needs more real-world
-  validation
-
-Recommendation:
-
-- treat `#224` and PR `#215` as still relevant for future work
+- Ansible Python API integration is still a valid future enhancement, but it is
+  no longer required to make the current inventory feature set work on modern
+  Python
+- broader constructed-inventory compatibility is now primarily a future
+  validation and integration concern rather than a Phase 1 correctness blocker
+- treat `#224` and PR `#215` as future-work inputs rather than open baseline
+  failures in this checkout
 
 ### P1: Harden rendering and template behavior
 

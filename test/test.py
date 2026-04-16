@@ -31,6 +31,7 @@ from ansiblecmdb_ng.presenter import (
     host_interface_count,
     host_interface_details,
     host_ipv4_network_rows,
+    host_network_summary_rows,
     host_kernel,
     host_os_name,
     host_os_rows,
@@ -617,6 +618,28 @@ class UtilityTestCase(unittest.TestCase):
                 {"label": "Locale / Encoding", "value": "Unknown"},
                 {"label": "SELinux", "value": {"status": "disabled"}},
                 {"label": "Package manager", "value": "apt"},
+            ],
+        )
+
+    def testPresenterBuildsNetworkSummaryRows(self):
+        host = {
+            "ansible_facts": {
+                "ansible_hostname": "web01",
+                "ansible_domain": "example.com",
+                "ansible_fqdn": "web01.example.com",
+                "ansible_os_family": "Windows",
+                "ansible_ip_addresses": ["fe80::1", "10.20.30.40"],
+                "ansible_all_ipv6_addresses": ["fe80::1"],
+            }
+        }
+        self.assertEqual(
+            host_network_summary_rows(host),
+            [
+                {"label": "Hostname", "value": "web01"},
+                {"label": "Domain", "value": "example.com"},
+                {"label": "FQDN", "value": "web01.example.com"},
+                {"label": "All IPv4", "value": "10.20.30.40"},
+                {"label": "All IPv6", "value": "fe80::1"},
             ],
         )
 

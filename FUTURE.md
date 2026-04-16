@@ -33,6 +33,7 @@ durable place that shows both what is already done and what still needs work.
 ## Current Focus
 
 - merge hardening
+- wrap the remaining P1 partials before the queued WHOI HTML branding pass
 - the longer-term PostgreSQL and Django architecture
 
 ## Current Verification Baseline
@@ -522,7 +523,8 @@ Planned scope:
 
 Checkpoint note:
 
-- start this after the user adds the WHOI AI BrandKit to the workspace so the
+- start this after the remaining P1 partially completed items are wrapped and
+  after the user-added WHOI AI BrandKit is available in the workspace so the
   styling can follow real design references
 
 ## GitHub Backlog Triage

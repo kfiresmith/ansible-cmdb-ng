@@ -777,7 +777,8 @@ Status:
 Audit status:
 
 - `ansiblecmdb_ng.normalized` now introduces a first normalized dataclass layer
-  with `HostSummaryRecord` and a richer `HostDataset` wrapper
+  with `HostSummaryRecord`, a richer `HostDataset` wrapper, and a top-level
+  `NormalizedInventory` boundary
 - host-summary normalization now lives in one Python place instead of being
   reconstructed ad hoc by the SQL template
 - host datasets can now carry normalized related collections for:
@@ -785,11 +786,14 @@ Audit status:
   - interfaces
   - per-interface IPv4/IPv6 addresses
   - mounts
+- `normalize_inventory(hosts)` now provides one explicit normalized dataset API
+  that downstream sinks can consume instead of calling separate list helpers
 - `sql.tpl` now consumes normalized host datasets rather than calling raw host
   presenter helpers inline for each field
 - `test/test.py` now covers:
   - normalized host-summary values for Windows-style host data
   - normalized dataset values for groups, interfaces, addresses, and mounts
+  - the top-level normalized inventory boundary and ordering behavior
   - deterministic ordering of normalized host summary output
   - deterministic ordering of normalized host dataset output
   - the existing SQL-render regression path on top of the normalized records

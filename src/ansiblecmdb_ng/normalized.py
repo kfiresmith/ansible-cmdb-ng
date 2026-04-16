@@ -84,6 +84,15 @@ class HostDataset:
     mounts: tuple
 
 
+@dataclass(frozen=True)
+class NormalizedInventory:
+    hosts: tuple
+
+    @property
+    def host_summaries(self):
+        return tuple(host.summary for host in self.hosts)
+
+
 def normalize_host_summary(host):
     vcpus = host_vcpus(host)
     return HostSummaryRecord(
@@ -203,15 +212,18 @@ def normalize_host_dataset(host):
     )
 
 
+def normalize_inventory(hosts):
+    return NormalizedInventory(
+        hosts=tuple(
+            normalize_host_dataset(host)
+            for _, host in sorted(hosts.items())
+        )
+    )
+
+
 def normalized_host_summaries(hosts):
-    return [
-        normalize_host_summary(host)
-        for _, host in sorted(hosts.items())
-    ]
+    return list(normalize_inventory(hosts).host_summaries)
 
 
 def normalized_host_datasets(hosts):
-    return [
-        normalize_host_dataset(host)
-        for _, host in sorted(hosts.items())
-    ]
+    return list(normalize_inventory(hosts).hosts)

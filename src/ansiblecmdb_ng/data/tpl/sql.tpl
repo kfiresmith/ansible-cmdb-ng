@@ -1,5 +1,6 @@
 <%
-from ansiblecmdb_ng.normalized import normalized_host_datasets
+from ansiblecmdb_ng.normalized import normalize_inventory
+inventory = normalize_inventory(hosts)
 %>
 DROP TABLE IF EXISTS hosts;
 CREATE TABLE hosts (
@@ -21,7 +22,7 @@ CREATE TABLE hosts (
     disk_free FLOAT
 );
 
-% for dataset in normalized_host_datasets(hosts):
+% for dataset in inventory.hosts:
     <% host = dataset.summary %>
     INSERT INTO hosts (
         name,

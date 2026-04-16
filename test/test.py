@@ -23,6 +23,8 @@ from ansiblecmdb_ng.normalized import (
     HostInterfaceRecord,
     HostMountRecord,
     HostSummaryRecord,
+    NormalizedInventory,
+    normalize_inventory,
     normalize_host_dataset,
     normalize_host_summary,
     normalized_host_datasets,
@@ -974,6 +976,65 @@ class UtilityTestCase(unittest.TestCase):
         self.assertEqual(
             [dataset.summary.name for dataset in normalized_host_datasets(hosts)],
             ["a.local", "z.local"],
+        )
+
+    def testNormalizeInventoryProvidesStableDatasetBoundary(self):
+        hosts = {
+            "b.local": {"name": "b.local", "groups": {"b"}, "ansible_facts": {}},
+            "a.local": {"name": "a.local", "groups": {"a"}, "ansible_facts": {}},
+        }
+        self.assertEqual(
+            normalize_inventory(hosts),
+            NormalizedInventory(
+                hosts=(
+                    HostDataset(
+                        summary=HostSummaryRecord(
+                            name="a.local",
+                            fqdn="",
+                            main_ip="",
+                            os_name="",
+                            os_version="",
+                            system_type="",
+                            kernel="",
+                            arch_hardware="",
+                            arch_userspace="",
+                            virt_type="?",
+                            virt_role="?",
+                            cpu_type="",
+                            vcpus=0,
+                            ram_gib=0.0,
+                            root_disk_total_gib=0.0,
+                            root_disk_free_gib=0.0,
+                        ),
+                        groups=(HostGroupRecord(name="a"),),
+                        interfaces=(),
+                        mounts=(),
+                    ),
+                    HostDataset(
+                        summary=HostSummaryRecord(
+                            name="b.local",
+                            fqdn="",
+                            main_ip="",
+                            os_name="",
+                            os_version="",
+                            system_type="",
+                            kernel="",
+                            arch_hardware="",
+                            arch_userspace="",
+                            virt_type="?",
+                            virt_role="?",
+                            cpu_type="",
+                            vcpus=0,
+                            ram_gib=0.0,
+                            root_disk_total_gib=0.0,
+                            root_disk_free_gib=0.0,
+                        ),
+                        groups=(HostGroupRecord(name="b"),),
+                        interfaces=(),
+                        mounts=(),
+                    ),
+                ),
+            ),
         )
 
     def testPresenterBuildsOperatingSystemRows(self):

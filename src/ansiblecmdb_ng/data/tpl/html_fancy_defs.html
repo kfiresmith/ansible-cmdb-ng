@@ -32,6 +32,7 @@
         host_product_serial as presenter_host_product_serial,
         host_ram_gib as presenter_host_ram_gib,
         host_swap_usage_bar as presenter_host_swap_usage_bar,
+        host_os_rows as presenter_host_os_rows,
         host_vcpus as presenter_host_vcpus,
         host_kernel as presenter_host_kernel,
         host_virtualization as presenter_host_virtualization,
@@ -705,7 +706,11 @@ def static_asset_data_uri(data_dir, *parts):
     <tr>
       <th>${row['label']}</th>
       <td>
-        % if row.get('link'):
+        % if isinstance(row['value'], dict):
+          ${r_dict(row['value'], sort=True)}
+        % elif isinstance(row['value'], list):
+          ${r_list(row['value'], sort=True)}
+        % elif row.get('link'):
           <a href="${row['link']}">${row['value']}</a>
         % else:
           ${row['value']}
@@ -819,22 +824,7 @@ def static_asset_data_uri(data_dir, *parts):
   <h4 class="toggle-collapse ${collapsed_class}">Operating System</h4>
   <div class="collapsable ${collapsed_class}">
   <table>
-    <tr><th>System</th><td>${jsonxs(host, 'ansible_facts.ansible_system',  default='')}</td></tr>
-    <tr><th>OS Family</th><td>${jsonxs(host, 'ansible_facts.ansible_os_family',  default='')}</td></tr>
-    <tr><th>Distribution</th><td>${jsonxs(host, 'ansible_facts.ansible_distribution',  default='')}</td></tr>
-    <tr><th>Distribution version</th><td>${jsonxs(host, 'ansible_facts.ansible_distribution_version',  default='')}</td></tr>
-    <tr><th>Distribution release</th><td>${jsonxs(host, 'ansible_facts.ansible_distribution_release',  default='')}</td></tr>
-    <tr><th>Kernel</th><td>${jsonxs(host, 'ansible_facts.ansible_kernel',  default='')}</td></tr>
-    <tr><th>Userspace bits</th><td>${jsonxs(host, 'ansible_facts.ansible_userspace_bits',  default='')}</td></tr>
-    <tr><th>Userspace_architecture</th><td>${jsonxs(host, 'ansible_facts.ansible_userspace_architecture',  default='')}</td></tr>
-    <tr><th>Date time</th><td>${jsonxs(host, 'ansible_facts.ansible_date_time.iso8601', default='')}</td></tr>
-    <tr><th>Locale / Encoding</th><td>${jsonxs(host, 'ansible_facts.ansible_env.LC_ALL', default='Unknown')}</td></tr>
-    % if type(jsonxs(host, 'ansible_facts.ansible_selinux', default=false)) == bool:
-        <tr><th>SELinux</th><td>${jsonxs(host, 'ansible_facts.ansible_selinux', default='Unknown')}</td></tr>
-    % else:
-        <tr><th>SELinux</th><td>${r_dict(jsonxs(host, 'ansible_facts.ansible_selinux', default={}), sort=True)}</td></tr>
-    % endif
-    <tr><th>Package manager</th><td>${jsonxs(host, 'ansible_facts.ansible_pkg_mgr', default='')}</td></tr>
+    ${render_detail_rows(presenter_host_os_rows(host))}
   </table>
   </div>
 </%def>

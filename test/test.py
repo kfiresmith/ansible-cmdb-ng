@@ -33,6 +33,7 @@ from ansiblecmdb_ng.presenter import (
     host_ipv4_network_rows,
     host_kernel,
     host_os_name,
+    host_os_rows,
     host_os_version,
     host_memory_usage_bar,
     host_physdisk_sizes,
@@ -584,6 +585,40 @@ class UtilityTestCase(unittest.TestCase):
             },
         )
         self.assertEqual(hardware_rows[-1], {"label": "Swap free mb", "value": 1024})
+
+    def testPresenterBuildsOperatingSystemRows(self):
+        host = {
+            "ansible_facts": {
+                "ansible_system": "Linux",
+                "ansible_os_family": "Debian",
+                "ansible_distribution": "Debian",
+                "ansible_distribution_version": "12",
+                "ansible_distribution_release": "bookworm",
+                "ansible_kernel": "6.1.0",
+                "ansible_userspace_bits": "64",
+                "ansible_userspace_architecture": "x86_64",
+                "ansible_date_time": {"iso8601": "2026-04-16T12:34:56Z"},
+                "ansible_selinux": {"status": "disabled"},
+                "ansible_pkg_mgr": "apt",
+            }
+        }
+        self.assertEqual(
+            host_os_rows(host),
+            [
+                {"label": "System", "value": "Linux"},
+                {"label": "OS Family", "value": "Debian"},
+                {"label": "Distribution", "value": "Debian"},
+                {"label": "Distribution version", "value": "12"},
+                {"label": "Distribution release", "value": "bookworm"},
+                {"label": "Kernel", "value": "6.1.0"},
+                {"label": "Userspace bits", "value": "64"},
+                {"label": "Userspace_architecture", "value": "x86_64"},
+                {"label": "Date time", "value": "2026-04-16T12:34:56Z"},
+                {"label": "Locale / Encoding", "value": "Unknown"},
+                {"label": "SELinux", "value": {"status": "disabled"}},
+                {"label": "Package manager", "value": "apt"},
+            ],
+        )
 
     def testParseExcludeVarsSupportsCommaSeparatedList(self):
         self.assertEqual(

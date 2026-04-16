@@ -278,6 +278,24 @@ def host_hardware_rows(host):
     ]
 
 
+def host_os_rows(host):
+    facts = _facts(host)
+    return [
+        {'label': 'System', 'value': facts.get('ansible_system', '')},
+        {'label': 'OS Family', 'value': facts.get('ansible_os_family', '')},
+        {'label': 'Distribution', 'value': facts.get('ansible_distribution', '')},
+        {'label': 'Distribution version', 'value': facts.get('ansible_distribution_version', '')},
+        {'label': 'Distribution release', 'value': facts.get('ansible_distribution_release', '')},
+        {'label': 'Kernel', 'value': facts.get('ansible_kernel', '')},
+        {'label': 'Userspace bits', 'value': facts.get('ansible_userspace_bits', '')},
+        {'label': 'Userspace_architecture', 'value': facts.get('ansible_userspace_architecture', '')},
+        {'label': 'Date time', 'value': facts.get('ansible_date_time', {}).get('iso8601', '')},
+        {'label': 'Locale / Encoding', 'value': facts.get('ansible_env', {}).get('LC_ALL', 'Unknown')},
+        {'label': 'SELinux', 'value': facts.get('ansible_selinux', 'Unknown')},
+        {'label': 'Package manager', 'value': facts.get('ansible_pkg_mgr', '')},
+    ]
+
+
 def host_disk_avail(host):
     mounts = _facts(host).get('ansible_mounts', [])
     values = []

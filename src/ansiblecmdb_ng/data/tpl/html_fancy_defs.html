@@ -248,7 +248,9 @@ def static_asset_data_uri(data_dir, *parts):
         color: var(--whoi-gray-700);
         background:
           radial-gradient(circle at top right, rgba(0, 183, 189, 0.10), transparent 28%),
-          radial-gradient(circle at top left, rgba(0, 105, 177, 0.10), transparent 24%);
+          radial-gradient(circle at top left, rgba(0, 105, 177, 0.10), transparent 24%),
+          linear-gradient(135deg, rgba(255, 255, 255, 0.78) 25%, transparent 25%) 0 0 / 18px 18px,
+          linear-gradient(315deg, rgba(230, 231, 232, 0.18) 25%, transparent 25%) 0 0 / 18px 18px;
       }
 
       a {
@@ -386,11 +388,20 @@ def static_asset_data_uri(data_dir, *parts):
         color: var(--whoi-white);
         background: linear-gradient(135deg, var(--whoi-blue), var(--whoi-teal));
         box-shadow: var(--shadow-chip);
+        border-radius: 999px;
+        transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
       }
 
       #col_toggles a.col-invisible {
         background: var(--whoi-gray-400);
         box-shadow: none;
+      }
+
+      #col_toggles a:hover,
+      #hosts .toggle-all:hover,
+      header #clear_settings a:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 12px 24px rgba(4, 30, 66, 0.16);
       }
 
       #host_overview {
@@ -410,6 +421,10 @@ def static_asset_data_uri(data_dir, *parts):
       #host_overview table {
         width: 100%;
         clear: both;
+      }
+
+      #host_overview tbody tr:nth-child(even) {
+        background-color: rgba(230, 231, 232, 0.22);
       }
 
       #host_overview tr {
@@ -454,23 +469,41 @@ def static_asset_data_uri(data_dir, *parts):
         float: right;
         color: var(--whoi-gray-700);
         padding-bottom: 24px;
+        font-weight: 600;
       }
 
       #host_overview_tbl_filter label input {
         margin-left: 12px;
-        padding: 6px 10px;
+        min-width: 240px;
+        padding: 8px 12px;
         border: 1px solid rgba(187, 188, 188, 0.9);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.92);
+        color: var(--whoi-navy);
+        box-shadow: inset 0 1px 2px rgba(4, 30, 66, 0.05);
+      }
+
+      #host_overview_tbl_filter label input:focus {
+        outline: none;
+        border-color: rgba(0, 169, 224, 0.8);
+        box-shadow:
+          0 0 0 3px rgba(0, 169, 224, 0.14),
+          inset 0 1px 2px rgba(4, 30, 66, 0.05);
       }
 
       #host_overview_tbl_filter #filter_link a {
         color: var(--whoi-navy);
         background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoUlEQVR4Xu2TIQ6EMBBF/+4dOUBFBYoboBHoBsuRUCgcnpDg3/Y7ICQVK3ebvPxJ30xH9QXom/PO/PoDAjSOY8pwIwFFr2EYUobjONj33bjGd3Ylr77v2bYNp7Hwhifs3HOeUdu2LMuCE1DXdedtl612cJ1R0zRM04TT1HVNjPERO/ecZxRCSBnmeWZdV+Ma39mVvABVVZUy3EhA0f//gvQB4y08WIiD/goAAAAASUVORK5CYII=) no-repeat left center;
-        padding: 5px 0 5px 25px;
+        padding: 5px 12px 5px 25px;
+        border: 1px solid rgba(0, 105, 177, 0.12);
+        border-radius: 999px;
+        background-color: rgba(0, 169, 224, 0.06);
       }
 
       #host_overview_tbl_info {
         margin-top: 16px;
         color: var(--whoi-gray-400);
+        font-size: 0.86rem;
       }
 
       #host_overview .bar {
@@ -570,7 +603,8 @@ def static_asset_data_uri(data_dir, *parts):
       #hosts > div.collapsable {
         margin: 12px 0 32px 0;
         padding: 18px 24px 24px 24px;
-        background: rgba(255, 255, 255, 0.95);
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(247, 249, 250, 0.92));
         border: 1px solid rgba(187, 188, 188, 0.38);
         border-radius: 22px;
         box-shadow: var(--shadow-soft);
@@ -673,6 +707,7 @@ def static_asset_data_uri(data_dir, *parts):
         border-radius: 999px;
         background: rgba(0, 169, 224, 0.07);
         font-weight: 600;
+        transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
       }
 
       #hosts p,
@@ -719,6 +754,18 @@ def static_asset_data_uri(data_dir, *parts):
         #host_overview_tbl_wrapper {
           margin-left: 0;
           padding: 14px 12px 8px 12px;
+        }
+
+        #host_overview_tbl_filter {
+          float: none;
+          padding-bottom: 16px;
+        }
+
+        #host_overview_tbl_filter label input {
+          min-width: 0;
+          width: 100%;
+          margin: 10px 0 0 0;
+          box-sizing: border-box;
         }
 
         #col_toggle_buttons {

@@ -544,8 +544,15 @@ Audit status:
   - refined section dividers and table treatments
   - pill-style control affordances
   - responsive adjustments for narrower screens
+- the shared HTML overview experience now also has stronger ergonomics and
+  atmosphere:
+  - a subtle non-logo background texture
+  - striped overview rows for scanability
+  - more polished search/filter pill styling and focus treatment
+  - mobile-friendly search input sizing
 - `test/test.py` now checks for the WHOI palette variables, approved font stack,
-  and the responsive branded CSS block in rendered HTML output
+  the responsive branded CSS block, and newer WHOI-style ergonomic CSS markers
+  in rendered HTML output
 - this work is grounded in the user-added local BrandKit files:
   - `../ai-brandkit/brand/quick-rules.md`
   - `../ai-brandkit/brand/colors/palette.md`
@@ -564,11 +571,9 @@ What is still incomplete:
 
 - the current pass is template-CSS-only and does not yet refresh related static
   image assets or branding-specific imagery
-- the HTML outputs do not yet include a WHOI-specific logo treatment or
-  background imagery strategy
 - the broader HTML visual system still needs a follow-through pass on
-  optional background textures, denser data-table ergonomics, and any future
-  branding treatment of static assets beyond CSS
+  static assets beyond CSS and any further non-logo visual refinement that
+  still feels appropriate for a general-release public project
 
 ## GitHub Backlog Triage
 

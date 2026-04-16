@@ -968,6 +968,8 @@ class RenderTestCase(unittest.TestCase):
         self.assertIn('"Tide Sans", "Red Hat Display", Arial, sans-serif', output)
         self.assertIn("@media (max-width: 900px)", output)
         self.assertIn("linear-gradient(135deg, rgba(0, 169, 224, 0.18), transparent 28%)", output)
+        self.assertIn("border-radius: 999px;", output)
+        self.assertIn("rgba(255, 255, 255, 0.78) 25%, transparent 25%", output)
 
     def testMarkdownSplitRespectsOutputDirParam(self):
         renderer = Render("markdown_split", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])

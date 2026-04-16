@@ -323,6 +323,28 @@ def host_storage_rows(host):
     ]
 
 
+def host_local_facts(host):
+    local_facts = _facts(host).get('ansible_local', {})
+    if isinstance(local_facts, dict):
+        return local_facts
+    return {}
+
+
+def host_facter_facts(host):
+    facter_facts = {}
+    for key, value in sorted(_facts(host).items()):
+        if isinstance(key, str) and key.startswith('facter_'):
+            facter_facts[key] = value
+    return facter_facts
+
+
+def host_custom_facts(host):
+    custom_facts = host.get('custom_facts', {})
+    if isinstance(custom_facts, dict):
+        return custom_facts
+    return {}
+
+
 def host_disk_avail(host):
     mounts = _facts(host).get('ansible_mounts', [])
     values = []

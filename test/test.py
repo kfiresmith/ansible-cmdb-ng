@@ -19,9 +19,11 @@ from ansiblecmdb_ng.presenter import (
     host_all_ipv6,
     host_comment,
     host_customer,
+    host_custom_facts,
     host_disk_usage_bars,
     host_dtap,
     host_external_id,
+    host_facter_facts,
     host_fqdn,
     host_all_ipv4,
     host_gathered_iso8601,
@@ -31,6 +33,7 @@ from ansiblecmdb_ng.presenter import (
     host_interface_count,
     host_interface_details,
     host_ipv4_network_rows,
+    host_local_facts,
     host_network_summary_rows,
     host_kernel,
     host_os_name,
@@ -669,6 +672,40 @@ class UtilityTestCase(unittest.TestCase):
             ],
         )
 
+    def testPresenterBuildsSupplementalFactBlocks(self):
+        host = {
+            "ansible_facts": {
+                "ansible_local": {
+                    "site": {"role": "db"},
+                },
+                "facter_domain": "example.com",
+                "facter_environment": "prod",
+                "other_fact": "ignore",
+            },
+            "custom_facts": {
+                "generated_by": "controller",
+            },
+        }
+        self.assertEqual(
+            host_local_facts(host),
+            {
+                "site": {"role": "db"},
+            },
+        )
+        self.assertEqual(
+            host_facter_facts(host),
+            {
+                "facter_domain": "example.com",
+                "facter_environment": "prod",
+            },
+        )
+        self.assertEqual(
+            host_custom_facts(host),
+            {
+                "generated_by": "controller",
+            },
+        )
+
     def testParseExcludeVarsSupportsCommaSeparatedList(self):
         self.assertEqual(
             parse_exclude_vars("ansible_*, vault_*, site_defaults"),
@@ -874,6 +911,44 @@ class RenderTestCase(unittest.TestCase):
         self.assertIn("width:70.0px", html_output)
         self.assertIn("(7.0 / 10.0 GiB)", html_output)
         self.assertIn("\n        /\n", html_output)
+
+    def testHtmlFancyUsesPresenterFactBlocks(self):
+        tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]
+        hosts = {
+            "facts.local": {
+                "name": "facts.local",
+                "hostvars": {},
+                "groups": set(),
+                "ansible_facts": {
+                    "ansible_hostname": "facts",
+                    "ansible_local": {"site": {"role": "db"}},
+                    "facter_domain": "example.com",
+                    "facter_environment": "prod",
+                },
+                "custom_facts": {
+                    "generated_by": "controller",
+                },
+            }
+        }
+        params = {
+            "version": "test",
+            "data_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "lib_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "log": logging.getLogger(__name__),
+            "local_js": "0",
+            "columns": None,
+            "exclude_columns": None,
+            "cust_cols": [],
+        }
+
+        html_output = Render("html_fancy", tpl_dir).render(hosts, params)
+        if isinstance(html_output, bytes):
+            html_output = html_output.decode("utf8")
+        self.assertIn("Host local facts", html_output)
+        self.assertIn("Facter facts", html_output)
+        self.assertIn("Custom facts", html_output)
+        self.assertIn("generated_by", html_output)
+        self.assertIn("facter_domain", html_output)
 
     def testCsvAndTxtTableTemplatesHandleSparseFacts(self):
         tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]

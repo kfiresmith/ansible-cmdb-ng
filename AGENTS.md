@@ -3,6 +3,36 @@
 This file captures the preferred working style established in this project so
 it can be reused in other repos.
 
+## Preferred Approval Policy
+
+Use a `Balanced` approval posture, scoped to this repository.
+
+Interpretation:
+
+- Proceed autonomously for normal repo-scoped work such as:
+  - reading and editing files
+  - running normal tests
+  - running lint and static analysis
+  - staging, committing, and pushing completed worksets
+- Prefer broad reusable approval families for those actions rather than
+  one-off exact command lines.
+- Treat this policy as repo-scoped only, not as blanket permission for other
+  repositories.
+
+Still pause and ask before:
+
+- destructive actions
+- dependency installation or environment mutation
+- database or schema migrations
+- deployment or production-impacting actions
+- secrets, credentials, or auth reconfiguration
+- major architecture or framework changes
+- any explicitly defined roadmap/design boundary
+
+The extension/runtime remains the authority for actual permissions, but this
+document defines the intended approval policy the agent should optimize for
+when requesting or reusing approvals.
+
 ## Operating Model
 
 - Work autonomously by default once the roadmap direction is clear.

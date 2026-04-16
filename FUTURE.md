@@ -848,7 +848,29 @@ objects rather than raw host dicts.
 
 Status:
 
-- not started
+- partially completed
+
+Audit status:
+
+- `ansiblecmdb_ng.sink` now introduces a small sink-facing API via
+  `SinkContext` and `build_sink_context(hosts, params)`
+- `Render` now builds that sink context once per render call and injects both:
+  - `sink`
+  - `normalized_inventory`
+  into Mako and Python template entrypoints
+- `sql.tpl` now consumes the injected `normalized_inventory` boundary instead of
+  deciding for itself how to normalize incoming hosts
+- `test/test.py` now covers:
+  - direct sink-context construction
+  - Mako renderer sink injection
+  - Python renderer sink injection
+
+What is still incomplete:
+
+- static renderers still mostly read raw `hosts` directly even though the sink
+  context is now available
+- there is still no first-class non-template PostgreSQL sink implementation
+- CLI sink selection and destination-specific APIs do not exist yet
 
 #### Phase C: PostgreSQL writer
 

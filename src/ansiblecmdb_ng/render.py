@@ -2,6 +2,7 @@ import os
 import importlib.machinery
 import importlib.util
 import warnings
+from ansiblecmdb_ng.sink import build_sink_context
 
 
 def _import_mako_template_api():
@@ -69,7 +70,10 @@ class Render:
             raise ValueError("Don't know how to handle '{0}'".format(self.tpl_file))
 
     def _render_mako(self, hosts, vars=None):
-        vars = {} if vars is None else vars
+        vars = {} if vars is None else dict(vars)
+        sink = build_sink_context(hosts, vars)
+        vars.setdefault("sink", sink)
+        vars.setdefault("normalized_inventory", sink.inventory)
         Template, TemplateLookup = _import_mako_template_api()
         lookup = TemplateLookup(directories=self.tpl_dirs,
                                 default_filters=['decode.utf8'],
@@ -91,6 +95,9 @@ class Render:
         return module
 
     def _render_py(self, hosts, vars=None):
-        vars = {} if vars is None else vars
+        vars = {} if vars is None else dict(vars)
+        sink = build_sink_context(hosts, vars)
+        vars.setdefault("sink", sink)
+        vars.setdefault("normalized_inventory", sink.inventory)
         module = self._load_source('ansiblecmdb_ng_template', self.tpl_file)
         return module.render(hosts, vars=vars, tpl_dirs=self.tpl_dirs)

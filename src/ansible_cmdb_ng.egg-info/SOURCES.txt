@@ -19,6 +19,7 @@ src/ansiblecmdb_ng/normalized.py
 src/ansiblecmdb_ng/parser.py
 src/ansiblecmdb_ng/presenter.py
 src/ansiblecmdb_ng/render.py
+src/ansiblecmdb_ng/sink.py
 src/ansiblecmdb_ng/util.py
 src/ansiblecmdb_ng/version.py
 src/ansiblecmdb_ng/_vendor/jsonxs.py

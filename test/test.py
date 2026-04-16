@@ -32,6 +32,7 @@ from ansiblecmdb_ng.normalized import (
     normalized_host_datasets,
     normalized_host_summaries,
 )
+from ansiblecmdb_ng.sink import SinkContext, build_sink_context
 from ansiblecmdb_ng.presenter import (
     column_values,
     host_all_ipv6,
@@ -1163,6 +1164,60 @@ class UtilityTestCase(unittest.TestCase):
                 mount_count=2,
             ),
         )
+
+    def testBuildSinkContextCarriesNormalizedInventory(self):
+        hosts = {
+            "app.local": {
+                "name": "app.local",
+                "ansible_facts": {},
+            }
+        }
+        merge_trace = {
+            "app.local": [
+                {"source": "facts:/tmp/app.local", "context": "facts", "overwrite": True, "keys": ["ansible_facts"]}
+            ]
+        }
+        self.assertEqual(
+            build_sink_context(hosts, {"merge_trace": merge_trace}),
+            SinkContext(
+                inventory=normalize_inventory(hosts, merge_trace=merge_trace),
+                params={"merge_trace": merge_trace},
+            ),
+        )
+
+    def testRenderInjectsSinkContextIntoMakoTemplates(self):
+        hosts = {
+            "app.local": {
+                "name": "app.local",
+                "ansible_facts": {},
+            }
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            template_path = os.path.join(tmpdir, "sink_test.tpl")
+            with open(template_path, "w", encoding="utf8") as handle:
+                handle.write("${sink.inventory.metadata.host_count}|${normalized_inventory.metadata.host_count}")
+            output = Render(template_path, [tmpdir]).render(hosts, {})
+        if isinstance(output, bytes):
+            output = output.decode("utf8")
+        self.assertEqual(output, "1|1")
+
+    def testRenderInjectsSinkContextIntoPythonTemplates(self):
+        hosts = {
+            "app.local": {
+                "name": "app.local",
+                "ansible_facts": {},
+            }
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            template_path = os.path.join(tmpdir, "sink_test.py")
+            with open(template_path, "w", encoding="utf8") as handle:
+                handle.write(
+                    "def render(hosts, vars=None, tpl_dirs=None):\n"
+                    "    vars = {} if vars is None else vars\n"
+                    "    return f\"{vars['sink'].inventory.metadata.host_count}|{vars['normalized_inventory'].metadata.host_count}\"\n"
+                )
+            output = Render(template_path, [tmpdir]).render(hosts, {})
+        self.assertEqual(output, "1|1")
 
     def testPresenterBuildsOperatingSystemRows(self):
         host = {

@@ -137,7 +137,7 @@ class Ansible(object):
                     self._is_ansible_inventory_source(inventory_path) and
                     self._parse_ansible_inventory(inventory_path)):
                 return
-            if self._is_json_inventory_source(inventory_path) and self._parse_json_inventory(inventory_path):
+            if self._is_structured_inventory_source(inventory_path) and self._parse_structured_inventory(inventory_path):
                 return
             # Static inventory hosts file
             self.log.debug("{} is a file. Handle as static inventory file".format(inventory_path))
@@ -171,8 +171,8 @@ class Ansible(object):
     def _is_python_inventory_script(self, inventory_path):
         return os.path.splitext(inventory_path)[1].lower() == '.py'
 
-    def _is_json_inventory_source(self, inventory_path):
-        return os.path.splitext(inventory_path)[1].lower() == '.json'
+    def _is_structured_inventory_source(self, inventory_path):
+        return os.path.splitext(inventory_path)[1].lower() in ('.json', '.yml', '.yaml')
 
     def _contains_ansible_inventory_source(self, inventory_path):
         for fname in sorted(os.listdir(inventory_path)):
@@ -230,25 +230,31 @@ class Ansible(object):
         self._ansible_inventory_loaded_paths.add(os.path.abspath(inventory_path))
         return True
 
-    def _parse_json_inventory(self, inventory_path):
+    def _parse_structured_inventory(self, inventory_path):
         try:
-            with codecs.open(inventory_path, 'r', encoding='utf8') as f:
-                contents = f.read()
-            dyninv_parser = parser.DynInvParser(contents)
+            if os.path.splitext(inventory_path)[1].lower() == '.json':
+                with codecs.open(inventory_path, 'r', encoding='utf8') as f:
+                    inventory_data = json.load(f)
+            else:
+                with codecs.open(inventory_path, 'r', encoding='utf8') as f:
+                    inventory_data = ihateyaml.safe_load(f)
+            if not isinstance(inventory_data, dict):
+                return False
+            dyninv_parser = parser.DynInvParser(inventory_data)
         except (OSError, ValueError, TypeError) as err:
-            self.log.debug("JSON inventory fallback could not parse %s: %s", inventory_path, err)
+            self.log.debug("Structured inventory fallback could not parse %s: %s", inventory_path, err)
             return False
 
         if not dyninv_parser.hosts:
-            self.log.debug("JSON inventory fallback found no hosts in %s", inventory_path)
+            self.log.debug("Structured inventory fallback found no hosts in %s", inventory_path)
             return False
 
-        self.log.debug("Reading inventory %s via built-in JSON inventory fallback", inventory_path)
+        self.log.debug("Reading inventory %s via built-in structured inventory fallback", inventory_path)
         for hostname, key_values in dyninv_parser.hosts.items():
             self.update_host(
                 hostname,
                 key_values,
-                merge_source='json_inventory:{0}'.format(inventory_path),
+                merge_source='structured_inventory:{0}'.format(inventory_path),
             )
         return True
 

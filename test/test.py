@@ -251,7 +251,6 @@ class InventoryTestCase(unittest.TestCase):
             ["late_group_all", "nested_value", "shared"],
         )
 
-    @unittest.skipUnless(shutil.which("ansible-inventory"), "ansible-inventory is required for YAML inventory tests")
     def testYamlInventoryFileIsLoadedViaAnsibleInventory(self):
         ansible = ansiblecmdb_ng.Ansible([], [fixture("f_inventory_yaml", "inventory.yml")])
         self.assertIn("web01.example.com", ansible.hosts)
@@ -262,10 +261,33 @@ class InventoryTestCase(unittest.TestCase):
         self.assertIn("web", groups)
         self.assertIn("prod", groups)
 
-    @unittest.skipUnless(shutil.which("ansible-inventory"), "ansible-inventory is required for YAML inventory tests")
     def testYamlInventoryDirectoryAvoidsDoubleParsingVars(self):
         inventories = [fixture("f_inventory_yaml_dir")]
         ansible = ansiblecmdb_ng.Ansible([], inventories)
+        host_vars = ansible.hosts["web02.example.com"]["hostvars"]
+        groups = ansible.hosts["web02.example.com"]["groups"]
+        self.assertEqual(host_vars["from_all"], "all")
+        self.assertEqual(host_vars["from_prod"], "prod")
+        self.assertEqual(host_vars["host_level"], "host")
+        self.assertEqual(host_vars["shared"], "host")
+        self.assertIn("web", groups)
+        self.assertIn("prod", groups)
+
+    def testYamlInventoryFileFallsBackWithoutAnsibleInventory(self):
+        inventories = [fixture("f_inventory_yaml", "inventory.yml")]
+        with mock.patch("ansiblecmdb_ng.ansible.shutil.which", return_value=None):
+            ansible = ansiblecmdb_ng.Ansible([], inventories)
+        host_vars = ansible.hosts["web01.example.com"]["hostvars"]
+        groups = ansible.hosts["web01.example.com"]["groups"]
+        self.assertEqual(host_vars["role"], "web")
+        self.assertEqual(host_vars["env"], "prod")
+        self.assertIn("web", groups)
+        self.assertIn("prod", groups)
+
+    def testYamlInventoryDirectoryFallsBackWithoutAnsibleInventory(self):
+        inventories = [fixture("f_inventory_yaml_dir")]
+        with mock.patch("ansiblecmdb_ng.ansible.shutil.which", return_value=None):
+            ansible = ansiblecmdb_ng.Ansible([], inventories)
         host_vars = ansible.hosts["web02.example.com"]["hostvars"]
         groups = ansible.hosts["web02.example.com"]["groups"]
         self.assertEqual(host_vars["from_all"], "all")

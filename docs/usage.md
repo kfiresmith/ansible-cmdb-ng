@@ -81,9 +81,10 @@ If `ansible-inventory` is installed, `ansible-cmdb-ng` also supports explicit
 YAML/JSON inventory sources and inventory directories that contain structured
 inventory files by loading them through `ansible-inventory --list`.
 
-If `ansible-inventory` is not installed, direct `.json` inventory files that
-already use dynamic-inventory-style `--list` output can still be read through
-the built-in JSON fallback path.
+If `ansible-inventory` is not installed, direct `.json`, `.yml`, and `.yaml`
+inventory files can still be read through the built-in structured-inventory
+fallback path when they already follow the dynamic-inventory-style `all /
+children / hosts` shape.
 
 For example:
 

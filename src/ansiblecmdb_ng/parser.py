@@ -337,12 +337,12 @@ class HostsParser(object):
 
 class DynInvParser(object):
     """
-    Parse output of a dyanmic inventory script.
+    Parse output of a dynamic inventory script or equivalent structured data.
     """
     def __init__(self, dynvinv_contents):
         self.dynvinv_contents = dynvinv_contents
         self.hosts = {}
-        self.dynvinv_json = json.loads(self.dynvinv_contents)
+        self.dynvinv_json = self._load_inventory(dynvinv_contents)
         self.groups = {}
         self._resolved_groups = {}
         self.log = logging.getLogger(__name__)
@@ -355,10 +355,34 @@ class DynInvParser(object):
                 # Some unknown private member we don't support
                 pass
             else:
-                self.groups[k] = v
+                self._register_group(k, v)
 
-        for group_name in self.groups:
+        for group_name in list(self.groups):
             self._resolve_group(group_name, set())
+
+    def _load_inventory(self, dynvinv_contents):
+        if isinstance(dynvinv_contents, dict):
+            return dynvinv_contents
+        return json.loads(dynvinv_contents)
+
+    def _register_group(self, group_name, group_value):
+        existing = self.groups.get(group_name)
+        if isinstance(existing, dict) and isinstance(group_value, dict):
+            merged = dict(existing)
+            for key, value in group_value.items():
+                if key == 'vars' and isinstance(merged.get(key), dict) and isinstance(value, dict):
+                    merged[key] = dict(merged[key])
+                    merged[key].update(value)
+                elif key in ('hosts', 'children') and isinstance(merged.get(key), dict) and isinstance(value, dict):
+                    merged[key] = dict(merged[key])
+                    merged[key].update(value)
+                elif key in ('hosts', 'children') and isinstance(merged.get(key), list) and isinstance(value, list):
+                    merged[key] = merged[key] + value
+                else:
+                    merged[key] = value
+            self.groups[group_name] = merged
+        elif existing is None:
+            self.groups[group_name] = group_value
 
     def _get_host(self, hostname):
         """
@@ -391,8 +415,22 @@ class DynInvParser(object):
         hostnames_in_group = set()
 
         if isinstance(group, dict):
-            hostnames_in_group.update(group.get('hosts', []))
-            for child_group in group.get('children', []):
+            hosts = group.get('hosts', [])
+            if isinstance(hosts, dict):
+                hostnames_in_group.update(hosts.keys())
+                for hostname, hostvars in hosts.items():
+                    if isinstance(hostvars, dict):
+                        self._get_host(hostname)['hostvars'].update(hostvars)
+            else:
+                hostnames_in_group.update(hosts)
+
+            children = group.get('children', [])
+            if isinstance(children, dict):
+                for child_group, child_value in children.items():
+                    self._register_group(child_group, child_value)
+                children = children.keys()
+
+            for child_group in children:
                 hostnames_in_group.update(self._resolve_group(child_group, stack))
             if group_name != 'all':
                 for hostname in hostnames_in_group:

@@ -40,7 +40,7 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 60 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 62 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -248,14 +248,20 @@ Audit status:
 - `test/test.py` covers child-group propagation into parent group `atlanta`
 - explicit YAML/JSON inventory files can now be loaded through
   `ansible-inventory --list` when `ansible-inventory` is installed
-- direct `.json` inventory files that already match dynamic-inventory `--list`
-  output can now fall back to the built-in JSON parser when
-  `ansible-inventory` is unavailable
+- direct `.json`, `.yml`, and `.yaml` inventory files that already follow the
+  dynamic-inventory-style `all / children / hosts` structure can now fall back
+  to the built-in structured-inventory parser when `ansible-inventory` is
+  unavailable
 - inventory directories that contain structured inventory sources can now be
   loaded through `ansible-inventory` as a single source, which avoids
   double-merging `host_vars` / `group_vars`
+- direct inventory directories can now also fall back by parsing contained
+  structured inventory files plus sibling `host_vars` / `group_vars` when
+  `ansible-inventory` is unavailable
 - `test/test.py` covers both explicit YAML inventory files and directory-based
   YAML inventory with host/group vars
+- `test/test.py` now also covers direct YAML inventory file and directory
+  fallback behavior when `ansible-inventory` is unavailable
 - `test/test.py` now also covers a non-executable Python dynamic inventory
   script path
 - `DynInvParser` now preserves top-level `all` group host discovery and vars

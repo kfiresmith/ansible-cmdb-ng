@@ -273,7 +273,10 @@ interpreter.
 
 Likewise, if you want YAML/JSON inventory support through
 `ansible-inventory --list`, the `ansible-inventory` command needs to be
-available in the environment where you run `ansible-cmdb-ng`.
+available in the environment where you run `ansible-cmdb-ng`. For simpler
+structured inventories that already follow the dynamic-inventory-style `all /
+children / hosts` shape, `ansible-cmdb-ng` also has a built-in YAML/JSON
+fallback path.
 
 ## Basic Local Run
 

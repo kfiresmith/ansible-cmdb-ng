@@ -126,6 +126,10 @@ That workflow is the closest match to how a future `.deb` package will be
 validated: build an artifact, install it into a clean environment, and verify
 the command entry point.
 
+For a repeatable scripted version of that check, run:
+
+    ./scripts/verify-install.sh wheel
+
 ## Recommended Local Packaging Workflow
 
 If you specifically want a repeatable "package first, then install" flow, use:
@@ -161,6 +165,29 @@ If you specifically want a repeatable "package first, then install" flow, use:
 
 If you want to avoid cross-contamination while testing packaging changes, keep
 your build venv and your install-test venv separate.
+
+## Repeatable Install Verification
+
+The repository includes a helper that automates the two most useful packaging
+smoke tests:
+
+- editable install verification
+- built wheel verification
+
+Run both:
+
+    ./scripts/verify-install.sh
+
+Run only the editable-install path:
+
+    ./scripts/verify-install.sh editable
+
+Run only the wheel-install path:
+
+    ./scripts/verify-install.sh wheel
+
+The script creates temporary virtual environments, verifies the installed
+`ansible-cmdb-ng` command, and renders example reports from `example/out`.
 
 ## Building Release Artifacts
 

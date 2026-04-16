@@ -66,7 +66,7 @@ Build a wheel from the current checkout:
 
     $ python3 -m pip wheel --no-deps --no-build-isolation . -w dist/
 
-ansible-cmdb-ng also still ships a `build.sla` helper script for a few local
+ansible-cmdb-ng still ships a `build.sla` helper script for a few legacy local
 workflows. If you want to use it, you can source it directly:
 
     $ . build.sla && test
@@ -98,6 +98,13 @@ Run the test suite from the repository root:
 
     $ PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'
 
+Run installed-package smoke tests:
+
+    $ ./scripts/verify-install.sh
+
+That helper exercises both editable and wheel installs in temporary virtual
+environments and renders reports from the bundled example facts.
+
 Generate a few smoke-test outputs from the example data:
 
     $ PYTHONPATH=src python3 src/ansible-cmdb-ng.py example/out > ~/cmdb.html
@@ -120,7 +127,7 @@ ansible-cmdb-ng is licensed under the GPLv3:
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
     For the full license, see the LICENSE file.
 

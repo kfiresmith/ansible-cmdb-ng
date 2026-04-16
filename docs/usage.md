@@ -562,7 +562,7 @@ consist of the following key/values:
   one of the gathered facts files in a json editor. Please see
   [jsonxs](https://github.com/fboender/jsonxs) for info on how to write jsonxs
   expressions. **Optional**
-* The `tpl` expression, if specified, is a [Mako](http://www.makotemplates.org/)
+* The `tpl` expression, if specified, is a [Mako](https://www.makotemplates.org/)
   template fragment. A single variable `host` is made available in this
   template. Care must be taken when accessing host information. If one of the
   hosts is missing the information you're trying to access, the template will
@@ -636,7 +636,7 @@ when you get strange behaviour.
 
 It's possible to create custom templates to build completely different CMDBs
 or to enhance the existing ones. Ansible-cmdb uses the [Mako templating
-engine](http://www.makotemplates.org/) to render output.
+engine](https://www.makotemplates.org/) to render output.
 
 For example, if you want to add a custom column to the `html_fancy` template
 (note that it's easier to just use the `--cust-cols` option. For more info see

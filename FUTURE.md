@@ -133,6 +133,8 @@ Audit status:
 - `test/test.py` no longer imports `imp`
 - `test/test.sh` now uses `python3`
 - `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` passes
+- `./scripts/verify-install.sh` now exercises both editable and wheel installs
+  in temporary virtual environments
 - regression coverage exists for:
   - `--limit` parsing
   - comment handling in `:vars`
@@ -349,12 +351,12 @@ Audit status:
   - venv and editable installs
   - wheel and sdist builds
   - clean-environment install testing
+  - the `verify-install.sh` packaging smoke-test helper
   - the `build-release.sh` helper
 - the major `sudo pip install` / `setup.py publish` style guidance is gone
 
 What is still incomplete:
 
-- some stale `http://` links remain in docs/templates
 - `build.sla` is still documented as a legacy helper
 - there are still some direct-checkout examples that assume `PYTHONPATH`
   manipulation

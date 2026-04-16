@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install packaging tools
+        run: python -m pip install --upgrade pip setuptools wheel
+
+      - name: Run unit tests
+        run: ./test/test.sh unit
+
+      - name: Run compileall
+        run: ./test/test.sh compileall
+
+  packaging-smoke:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install packaging tools
+        run: python -m pip install --upgrade pip setuptools wheel
+
+      - name: Verify editable and wheel installs
+        run: ./test/test.sh install
+
+      - name: Build release wheel
+        run: ./scripts/build-release.sh wheel

@@ -23,6 +23,7 @@ durable place that shows both what is already done and what still needs work.
 | `P2` | [Split CLI from library code cleanly](#split-cli-from-library-code-cleanly) | Completed |
 | `P2` | [Remove Python 2 support and compatibility baggage](#remove-python-2-support-and-compatibility-baggage) | Completed |
 | `P2` | [Clean up docs and release workflow](#clean-up-docs-and-release-workflow) | Completed |
+| `P2` | [Align HTML templates with WHOI brand kit](#align-html-templates-with-whoi-brand-kit) | Not started |
 | `Phase A` | [Build a normalized export foundation](#phase-a-normalized-export-foundation) | Not started |
 | `Phase B` | [Introduce a pluggable sink layer](#phase-b-pluggable-sink-layer) | Not started |
 | `Phase C` | [Add a PostgreSQL writer](#phase-c-postgresql-writer) | Not started |
@@ -503,6 +504,29 @@ Result:
 
 - the maintained docs and release path now point at the current packaging and
   verification workflow rather than the legacy helpers
+
+#### Align HTML templates with WHOI brand kit
+
+Status: Not started
+
+Goal:
+
+- update the shipped HTML outputs to use WHOI-approved colors, fonts, and
+  related visual styling
+
+Planned scope:
+
+- apply the WHOI color palette to `html_fancy` and any related static assets
+- update font usage to match WHOI-approved type choices
+- preserve current behavior for split output, single-file output, and
+  `local_js=1` portability while changing presentation
+- prefer implementation against concrete local BrandKit files rather than
+  guessing colors or typography
+
+Checkpoint note:
+
+- start this after the user adds the WHOI AI BrandKit to the workspace so the
+  styling can follow real design references
 
 ## GitHub Backlog Triage
 

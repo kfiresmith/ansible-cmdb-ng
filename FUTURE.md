@@ -585,6 +585,9 @@ Audit status:
 - the overview table scroll handling now lives on the generated DataTables
   wrapper instead of the outer card shell, so wide split-output reports keep a
   visible horizontal scrollbar while still preserving the frozen hostname column
+- the split HTML overview now also exposes a synced top horizontal scrollbar
+  and a sticky header row, so wide tables remain navigable without scrolling to
+  the bottom of long host lists first
 - the overview table no longer depends on the old sort-arrow image assets for
   its sort and filter affordances; those cues now come from CSS-native glyphs
 - `test/test.py` now checks for the WHOI palette variables, approved font stack,

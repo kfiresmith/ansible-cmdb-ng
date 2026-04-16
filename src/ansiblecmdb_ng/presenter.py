@@ -296,6 +296,17 @@ def host_os_rows(host):
     ]
 
 
+def host_network_summary_rows(host):
+    facts = _facts(host)
+    return [
+        {'label': 'Hostname', 'value': facts.get('ansible_hostname', '')},
+        {'label': 'Domain', 'value': facts.get('ansible_domain', '')},
+        {'label': 'FQDN', 'value': host_fqdn(host)},
+        {'label': 'All IPv4', 'value': '<br>'.join(host_all_ipv4(host))},
+        {'label': 'All IPv6', 'value': '<br>'.join(host_all_ipv6(host))},
+    ]
+
+
 def host_disk_avail(host):
     mounts = _facts(host).get('ansible_mounts', [])
     values = []

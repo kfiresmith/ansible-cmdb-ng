@@ -24,6 +24,7 @@
         host_interface_count as presenter_host_interface_count,
         host_interface_details as presenter_host_interface_details,
         host_ipv4_network_rows as presenter_host_ipv4_network_rows,
+        host_network_summary_rows as presenter_host_network_summary_rows,
         host_main_ip as presenter_host_main_ip,
         host_memory_usage_bar as presenter_host_memory_usage_bar,
         host_os as presenter_host_os,
@@ -833,11 +834,7 @@ def static_asset_data_uri(data_dir, *parts):
   <h4 class="toggle-collapse ${collapsed_class}">Network</h4>
   <div class="collapsable ${collapsed_class}">
   <table class="net_info">
-    <tr><th>Hostname</th><td>${jsonxs(host, 'ansible_facts.ansible_hostname',  default='')}</td></tr>
-    <tr><th>Domain</th><td>${jsonxs(host, 'ansible_facts.ansible_domain',  default='')}</td></tr>
-    <tr><th>FQDN</th><td>${jsonxs(host, 'ansible_facts.ansible_fqdn',  default='')}</td></tr>
-    <tr><th>All IPv4</th><td>${'<br>'.join(jsonxs(host, 'ansible_facts.ansible_all_ipv4_addresses', default=[]))}</td></tr>
-    <tr><th>All IPv6</th><td>${'<br>'.join(jsonxs(host, 'ansible_facts.ansible_all_ipv6_addresses', default=[]))}</td></tr>
+    ${render_detail_rows(presenter_host_network_summary_rows(host))}
   </table>
   % if jsonxs(host, 'ansible_facts.ansible_os_family', default='') != "Windows":
     <% ipv4_network_rows = presenter_host_ipv4_network_rows(host) %>

@@ -406,6 +406,8 @@ def _usage_bar(used, total, divisor):
     if total is None or total < 0:
         return None
 
+    used = 0 if used is None else used
+
     if total == 0:
         return {
             'sort_used': '0',

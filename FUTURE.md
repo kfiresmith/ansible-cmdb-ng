@@ -42,7 +42,7 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 65 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 67 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -296,6 +296,10 @@ Status: Completed
 
 Audit status:
 
+- the install-verification workflow exposed a remaining `html_fancy` crash path
+  when memory or swap usage values were present as `None`
+- presenter usage-bar helpers now normalize `None` used values to zero instead
+  of raising during render
 - the specific `net['network']` access called out in the original report now
   uses `net.get('network', '')`
 - that should remove the concrete `KeyError: 'network'` path that was cited for
@@ -342,6 +346,8 @@ Audit status:
   - `sql`
   - `csv`
   - `txt_table`
+- `test/test.py` now also locks in that `None` memory and swap usage values do
+  not crash presenter-driven usage bars
 
 Follow-up:
 

@@ -549,6 +549,35 @@ class UtilityTestCase(unittest.TestCase):
             ],
         )
 
+    def testPresenterUsageBarsTreatNoneUsedValuesAsZero(self):
+        host = {
+            "ansible_facts": {
+                "ansible_memory_mb": {
+                    "nocache": {"used": None},
+                    "real": {"total": 8192},
+                    "swap": {"used": None, "total": 2048},
+                },
+            }
+        }
+        self.assertEqual(
+            host_memory_usage_bar(host),
+            {
+                "sort_used": "0.000000",
+                "used_percent": 0.0,
+                "detail_used": 0.0,
+                "detail_total": 8.0,
+            },
+        )
+        self.assertEqual(
+            host_swap_usage_bar(host),
+            {
+                "sort_used": "0.000000",
+                "used_percent": 0.0,
+                "detail_used": 0.0,
+                "detail_total": 2.0,
+            },
+        )
+
     def testPresenterProvidesFancySummaryFields(self):
         host = {
             "groups": {"prod", "db"},

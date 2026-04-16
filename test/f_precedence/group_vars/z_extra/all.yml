@@ -1,0 +1,5 @@
+shared: group-all-late
+late_group_all: late
+nested_value:
+  from_group_all_late: late
+  shared_nested: group-all-late

@@ -1,0 +1,5 @@
+shared: host-final
+host_dir_order: override
+host_only: host
+nested_value:
+  shared_nested: host-final

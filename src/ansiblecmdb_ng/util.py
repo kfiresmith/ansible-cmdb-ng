@@ -45,12 +45,10 @@ def deepupdate(target, src, overwrite=True):
             if not k in target:
                 target[k] = v.copy()
             elif overwrite is True:
-                if type(target[k]) == list:
-                    target[k].extend(v)
-                elif type(target[k]) == set:
+                if type(target[k]) == set:
                     target[k].update(v)
                 else:
-                    raise TypeError("Cannot update {} with {}".format(type(target[k]), type(v)))
+                    target[k] = v.copy()
         else:
             if k not in target or overwrite is True:
                 target[k] = copy.copy(v)

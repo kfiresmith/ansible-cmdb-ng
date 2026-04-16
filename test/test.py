@@ -2,6 +2,8 @@ import os
 import tempfile
 import unittest
 import logging
+import io
+from contextlib import redirect_stdout
 from pathlib import Path
 
 
@@ -144,6 +146,31 @@ class InventoryTestCase(unittest.TestCase):
         self.assertNotIn("comment", host_vars)
         self.assertIn("function", host_vars)
 
+    def testHostAndGroupVarPrecedenceIsDeterministic(self):
+        fact_dirs = [fixture("f_precedence", "out")]
+        inventories = [fixture("f_precedence", "hosts")]
+        ansible = ansiblecmdb_ng.Ansible(fact_dirs, inventories)
+        host_vars = ansible.hosts["db.dev.local"]["hostvars"]
+
+        self.assertEqual(host_vars["inventory_var"], "inventory")
+        self.assertEqual(host_vars["inline_only"], "inventory")
+        self.assertEqual(host_vars["group_all_only"], "all")
+        self.assertEqual(host_vars["group_only"], "db")
+        self.assertEqual(host_vars["late_group_all"], "late")
+        self.assertEqual(host_vars["shared"], "host-final")
+        self.assertEqual(host_vars["host_dir_order"], "override")
+        self.assertEqual(host_vars["host_only"], "host")
+        self.assertEqual(
+            host_vars["nested_value"],
+            {
+                "from_group_all": "all",
+                "from_group_db": "db",
+                "from_group_all_late": "late",
+                "from_host_dir": "base",
+                "shared_nested": "host-final",
+            },
+        )
+
 
 class FactCacheTestCase(unittest.TestCase):
     """
@@ -174,6 +201,16 @@ class UtilityTestCase(unittest.TestCase):
         target = {"k": "value"}
         deepupdate(target, {"k": ["x"]})
         self.assertEqual(target["k"], ["x"])
+
+    def testDeepUpdateOverwritesIncompatibleListWithSet(self):
+        target = {"k": ["value"]}
+        deepupdate(target, {"k": {"x", "y"}})
+        self.assertEqual(target["k"], {"x", "y"})
+
+    def testDeepUpdateMergesSets(self):
+        target = {"k": {"x"}}
+        deepupdate(target, {"k": {"y"}})
+        self.assertEqual(target["k"], {"x", "y"})
 
     def testParseExcludeVarsSupportsCommaSeparatedList(self):
         self.assertEqual(
@@ -275,8 +312,8 @@ class RenderTestCase(unittest.TestCase):
             "lib_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
             "log": logging.getLogger(__name__),
             "local_js": "0",
-            "columns": [],
-            "exclude_columns": [],
+            "columns": None,
+            "exclude_columns": None,
             "cust_cols": [],
         }
 
@@ -296,6 +333,48 @@ class RenderTestCase(unittest.TestCase):
         if isinstance(sql_output, bytes):
             sql_output = sql_output.decode("utf8")
         self.assertIn("partial.local", sql_output)
+
+    def testCsvAndTxtTableTemplatesHandleSparseFacts(self):
+        tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]
+        hosts = {
+            "partial.local": {
+                "name": "partial.local",
+                "hostvars": {},
+                "groups": {"test"},
+                "ansible_facts": {
+                    "ansible_distribution": "Debian",
+                    "ansible_distribution_version": "12",
+                    "ansible_mounts": [{"size_available": 2 * 1048576000}],
+                },
+            },
+            "missingfacts.local": {
+                "name": "missingfacts.local",
+                "hostvars": {},
+                "groups": set(),
+            },
+        }
+        params = {
+            "version": "test",
+            "data_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "lib_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "log": logging.getLogger(__name__),
+            "local_js": "0",
+            "columns": None,
+            "exclude_columns": None,
+            "cust_cols": [],
+        }
+
+        csv_stdout = io.StringIO()
+        with redirect_stdout(csv_stdout):
+            Render("csv", tpl_dir).render(hosts, params)
+        self.assertIn('"Name"', csv_stdout.getvalue())
+        self.assertIn('"partial.local"', csv_stdout.getvalue())
+
+        table_stdout = io.StringIO()
+        with redirect_stdout(table_stdout):
+            Render("txt_table", tpl_dir).render(hosts, params)
+        self.assertIn("Name", table_stdout.getvalue())
+        self.assertIn("partial.local", table_stdout.getvalue())
 
 
 if __name__ == "__main__":

@@ -1,0 +1,7 @@
+[db]
+db.dev.local
+
+[db:vars]
+inventory_var=inventory
+shared=inventory
+inline_only=inventory

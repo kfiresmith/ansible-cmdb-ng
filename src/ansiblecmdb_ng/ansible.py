@@ -216,16 +216,16 @@ class Ansible(object):
         """
         # Check for ansible-vault files, because they're valid yaml for
         # some reason... (psst, the reason is that yaml sucks)
-        first_line = open(path, 'r').readline()
+        with open(path, 'r', encoding='utf8') as fh:
+            first_line = fh.readline()
         if first_line.startswith('$ANSIBLE_VAULT'):
             self.log.warning("Skipping encrypted vault file {0}".format(path))
             return
 
         try:
             self.log.debug("Reading host vars from {}".format(path))
-            f = codecs.open(path, 'r', encoding='utf8')
-            invars = ihateyaml.safe_load(f)
-            f.close()
+            with codecs.open(path, 'r', encoding='utf8') as f:
+                invars = ihateyaml.safe_load(f)
         except Exception as err:
             # Just catch everything because yaml...
             self.log.warning("Yaml couldn't load '{0}'. Skipping. Error was: {1}".format(path, err))
@@ -270,9 +270,8 @@ class Ansible(object):
 
                 try:
                     self.log.debug("Reading group vars from {}".format(full_path))
-                    f = codecs.open(full_path, 'r', encoding='utf8')
-                    invars = ihateyaml.safe_load(f)
-                    f.close()
+                    with codecs.open(full_path, 'r', encoding='utf8') as f:
+                        invars = ihateyaml.safe_load(f)
                 except Exception as err:
                     # Just catch everything because yaml...
                     self.log.warning("Yaml couldn't load '{0}' because '{1}'. Skipping".format(full_path, err))
@@ -307,9 +306,8 @@ class Ansible(object):
             self.log.debug("Reading host facts from {0}".format(os.path.join(fact_dir, fname)))
             hostname = fname
 
-            fd = codecs.open(os.path.join(fact_dir, fname), 'r', encoding='utf8')
-            s = fd.readlines()
-            fd.close()
+            with codecs.open(os.path.join(fact_dir, fname), 'r', encoding='utf8') as fd:
+                s = fd.readlines()
             try:
                 x = json.loads(''.join(s))
                 # for compatibility with fact_caching=jsonfile

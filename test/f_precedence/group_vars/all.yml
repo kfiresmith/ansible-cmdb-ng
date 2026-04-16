@@ -1,0 +1,5 @@
+shared: group-all
+group_all_only: all
+nested_value:
+  from_group_all: all
+  shared_nested: group-all

@@ -24,6 +24,7 @@ Completed in this checkout:
 - remove dead Python-2-only vendored modules so `compileall` passes
 - finish the Phase 1 packaging and test-workflow baseline
 - clean up the docs and release workflow around the maintained scripts
+- add regression coverage for deterministic host/group var precedence
 
 Partially completed in this checkout:
 
@@ -53,7 +54,7 @@ Concrete local checks run:
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 23 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 27 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -152,7 +153,7 @@ Audit status:
   - split-template `output_dir`
   - deep-update incompatible list overwrite
 - broader render regression coverage for sparse facts in `markdown`,
-  `html_fancy`, and `sql`
+  `html_fancy`, `sql`, `csv`, and `txt_table`
 
 Result:
 
@@ -199,16 +200,18 @@ Audit status:
 - host vars and nested host-var files use sorted traversal
 - group vars sort `dirnames` and filenames during `os.walk`
 - fact-dir top-level file reads are sorted
+- `test/test.py` now covers deterministic host/group var precedence across:
+  - inline inventory vars
+  - `group_vars/all`
+  - `group_vars/<group>`
+  - nested `group_vars` directories
+  - multi-file `host_vars/<hostname>/`
 
 Result:
 
 - the main nondeterministic traversal hotspots called out in the original draft
   are already fixed locally
-
-Follow-up:
-
-- add regression tests around precedence so the current deterministic behavior
-  stays locked in
+- the current precedence behavior is now locked in with regression coverage
 
 #### 7. Fix deep merge semantics [Partially completed]
 
@@ -216,12 +219,17 @@ Audit status:
 
 - `deepupdate()` now overwrites incompatible scalar/dict targets when a later
   source provides a list
-- `test/test.py` covers the scalar-to-list overwrite case
+- `deepupdate()` now overwrites incompatible targets when a later source
+  provides a set, instead of raising or mutating the wrong container type
+- set-to-set updates still merge as unions
+- `test/test.py` covers:
+  - scalar-to-list overwrite
+  - list-to-set overwrite
+  - set-to-set merge
 
 What is still incomplete:
 
 - merge rules are still implicit rather than explicitly modeled
-- set/list mismatch handling is still uneven
 - provenance-aware merge behavior does not exist yet
 
 Recommendation:
@@ -258,15 +266,21 @@ Audit status:
 - that should remove the concrete `KeyError: 'network'` path that was cited for
   issue `#257`
 - `sql.tpl` now tolerates mount entries that omit `mount` or `size_available`
-- `test/test.py` now exercises sparse-fact rendering across `markdown`,
-  `html_fancy`, and `sql`
+- `csv.tpl` and `txt_table.tpl` now use self-contained column extractors instead
+  of relying on a leaked outer `host` variable
+- `test/test.py` now exercises sparse-fact rendering across:
+  - `markdown`
+  - `html_fancy`
+  - `sql`
+  - `csv`
+  - `txt_table`
 
 What is still incomplete:
 
 - templates still do a lot of direct raw-fact access
 - there is still no normalization layer between collection and presentation
-- sparse-fact coverage is better, but still not comprehensive across every
-  template
+- sparse-fact coverage is stronger across the main shipped report templates, but
+  still not comprehensive across every output path
 
 Recommendation:
 
@@ -1056,7 +1070,6 @@ tool at every stage.
 ### Phase 2: correctness
 
 - harden `deepupdate()`
-- add regression tests around deterministic traversal and precedence
 - continue dynamic inventory work with either Ansible API integration or a more
   capable parser path
 - decide whether YAML / constructed inventory support is in scope

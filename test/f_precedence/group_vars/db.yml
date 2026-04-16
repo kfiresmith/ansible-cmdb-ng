@@ -1,0 +1,5 @@
+shared: group-db
+group_only: db
+nested_value:
+  from_group_db: db
+  shared_nested: group-db

@@ -1,0 +1,5 @@
+shared: host-base
+host_dir_order: base
+nested_value:
+  from_host_dir: base
+  shared_nested: host-base

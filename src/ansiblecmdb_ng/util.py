@@ -4,6 +4,15 @@ import shutil
 import stat
 
 
+MERGE_RULES = {
+    "dict+dict": "recurse into nested mappings",
+    "list+list": "extend the existing list when overwrite is enabled",
+    "set+set": "union the existing and incoming sets when overwrite is enabled",
+    "type-mismatch": "replace the existing value with a copy of the incoming value when overwrite is enabled",
+    "overwrite-false": "only populate missing keys and recurse into existing nested dicts",
+}
+
+
 def is_executable(path):
     """
     Determine whether `path` points to an executable file.
@@ -12,12 +21,15 @@ def is_executable(path):
 
 
 def deepupdate(target, src, overwrite=True):
-    """Deep update target list, dict or set or other iterable with src
-    For each k,v in src: if k doesn't exist in target, it is deep copied from
-    src to target. Otherwise, if v is a list, target[k] is extended with
-    src[k]. If v is a set, target[k] is updated with v, If v is a dict,
-    recursively deep-update it. If `overwrite` is False, existing values in
-    target will not be overwritten.
+    """Merge ``src`` into ``target`` using the project's explicit rules.
+
+    The merge behavior is intentionally simple and order-sensitive:
+
+    - dict + dict: recurse into the nested mapping
+    - list + list: extend the existing list
+    - set + set: union the existing and incoming sets
+    - any type mismatch: replace the existing value with the incoming value
+    - overwrite=False: only fill missing keys, except nested dicts still recurse
 
     Examples:
     >>> t = {'name': 'Ferry', 'hobbies': ['programming', 'sci-fi']}
@@ -26,32 +38,31 @@ def deepupdate(target, src, overwrite=True):
     {'name': 'Ferry', 'hobbies': ['programming', 'sci-fi', 'gaming']}
     """
     for k, v in src.items():
-        if type(v) == list:
-            if not k in target:
-                target[k] = copy.deepcopy(v)
-            elif overwrite is True:
-                if isinstance(target[k], list):
-                    target[k].extend(v)
-                else:
-                    target[k] = copy.deepcopy(v)
-        elif type(v) == dict:
-            if not k in target:
-                target[k] = copy.deepcopy(v)
-            elif isinstance(target[k], dict):
-                deepupdate(target[k], v, overwrite=overwrite)
-            else:
-                target[k] = copy.deepcopy(v)
-        elif type(v) == set:
-            if not k in target:
-                target[k] = v.copy()
-            elif overwrite is True:
-                if type(target[k]) == set:
-                    target[k].update(v)
-                else:
-                    target[k] = v.copy()
+        if k not in target:
+            target[k] = _copy_merge_value(v)
+            continue
+
+        if isinstance(v, dict) and isinstance(target[k], dict):
+            deepupdate(target[k], v, overwrite=overwrite)
+            continue
+
+        if overwrite is not True:
+            continue
+
+        if isinstance(v, list) and isinstance(target[k], list):
+            target[k].extend(v)
+        elif isinstance(v, set) and isinstance(target[k], set):
+            target[k].update(v)
         else:
-            if k not in target or overwrite is True:
-                target[k] = copy.copy(v)
+            target[k] = _copy_merge_value(v)
+
+
+def _copy_merge_value(value):
+    if isinstance(value, set):
+        return value.copy()
+    if isinstance(value, (list, dict)):
+        return copy.deepcopy(value)
+    return copy.copy(value)
 
 
 def find_path(dirs, path_to_find):

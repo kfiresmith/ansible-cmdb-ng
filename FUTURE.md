@@ -1,85 +1,46 @@
-# ansible-cmdb Future Work Report
+# ansible-cmdb Roadmap
 
-Generated from a local code review of this checkout plus a pass across the public GitHub issue and PR backlog for `fboender/ansible-cmdb` on 2026-04-15.
+This document tracks the modernization roadmap for this checkout, with each
+major item marked as completed or still in progress. The goal is to keep one
+durable place that shows both what is already done and what still needs work.
 
-Audit update on 2026-04-16:
+## Roadmap Summary
 
-- the original draft overstated how much core modernization work was still
-  undone
-- several P0/P1 items are already implemented in this checkout and should be
-  treated as completed, not future work
-- the remaining work is now concentrated in merge hardening, inventory
-  evolution, deeper template normalization, and the longer-term
-  Django/database architecture
+| Item | Status |
+| --- | --- |
+| [Replace all `imp` usage](#replace-imp-usage) | Completed |
+| [Modernize packaging and installation](#modernize-packaging-and-installation) | Completed |
+| [Rebuild the test harness for supported Python](#rebuild-the-test-harness) | Completed |
+| [Fix `--limit` parsing](#fix-limit-parsing) | Completed |
+| [Fix parser handling of comments and `:vars` sections](#fix-parser-comments-and-vars) | Completed |
+| [Stop using nondeterministic traversal order](#stop-using-nondeterministic-traversal-order) | Completed |
+| [Fix deep merge semantics](#fix-deep-merge-semantics) | Partially completed |
+| [Improve dynamic inventory support](#improve-dynamic-inventory-support) | Partially completed |
+| [Make rendering robust to partial facts](#make-rendering-robust-to-partial-facts) | Partially completed |
+| [Fix split-output templates to honor `output_dir`](#fix-split-output-templates) | Completed |
+| [Fix `local_js=1` asset handling](#fix-local-js-asset-handling) | Completed |
+| [Reduce logic embedded in Mako templates](#reduce-logic-embedded-in-mako-templates) | Partially completed |
+| [Split CLI from library code cleanly](#split-cli-from-library-code-cleanly) | Completed |
+| [Remove Python 2 support and compatibility baggage](#remove-python-2-support-and-compatibility-baggage) | Completed |
+| [Clean up docs and release workflow](#clean-up-docs-and-release-workflow) | Completed |
 
-Completed in this checkout:
+## Current Focus
 
-- replace all `imp` usage
-- fix `--limit` parsing for comma and colon delimiters
-- fix parser handling of comments and `:vars` sections
-- sort most inventory and vars traversal for deterministic merges
-- fix split-output templates to honor `output_dir`
-- make single-file `html_fancy local_js=1` output portable by inlining assets
-- split CLI handling into `ansiblecmdb_ng.cli`
-- remove dead Python-2-only vendored modules so `compileall` passes
-- finish the Phase 1 packaging and test-workflow baseline
-- clean up the docs and release workflow around the maintained scripts
-- add regression coverage for deterministic host/group var precedence
+- merge hardening
+- dynamic inventory evolution
+- deeper template normalization
+- the longer-term PostgreSQL and Django architecture
 
-Partially completed in this checkout:
-
-- deep merge hardening
-- dynamic inventory support
-- partial-fact rendering robustness
-- template logic reduction
-
-## Scope
-
-This report focuses on goal 1:
-
-- clean up the existing codebase
-- address reasonable outstanding issues
-- improve support for modern Python and modern packaging
-
-It also keeps goal 2 in mind:
-
-- avoid choices that make a future Django-backed, database-driven UI harder
-
-## How this review was done
-
-I reviewed the core code paths, packaging, templates, docs, and tests in this repository, and I checked the current open GitHub issues and PRs for maintenance-relevant work.
-
-Concrete local checks run:
+## Current Verification Baseline
 
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 27 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 29 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
 - `./scripts/build-release.sh wheel` -> passes
-
-## Executive Summary
-
-The project is in much better shape than the original draft suggested. The most
-urgent Python 3.12 breakages are already fixed, the CLI has already been split
-out, the parser has already picked up several important correctness fixes, and
-the current unit test suite passes on Python 3.12.
-
-The biggest maintainability problems are:
-
-1. Vendored dependencies still increase maintenance burden even after the Python-2-only dead code cleanup.
-2. Dynamic inventory support is better, but still centers on legacy script execution rather than a modern inventory API.
-3. The rendering layer still embeds a lot of normalization and business logic in Mako templates.
-4. Merge behavior is safer than before, but still implicit rather than modeled.
-5. The codebase still mixes data acquisition, merge semantics, and presentation too tightly for an easy Django transition.
-
-My recommendation is to treat this as a staged modernization:
-
-1. Harden the remaining parser, merge, and rendering edge cases.
-2. Introduce a structured internal data model that can feed both static templates and a future Django app.
-3. Use that normalized model as the basis for the PostgreSQL and Django path.
 
 ## Priority Plan
 
@@ -88,6 +49,7 @@ My recommendation is to treat this as a staged modernization:
 Most of the original P0 blockers are already fixed. The remaining P0 work is
 mostly cleanup of legacy packaging and compatibility residue.
 
+<a id="replace-imp-usage"></a>
 #### 1. Replace all `imp` usage [Completed]
 
 Audit status:
@@ -106,6 +68,7 @@ Follow-up:
 
 - add CI coverage for Python 3.12 and 3.13 when CI is introduced
 
+<a id="modernize-packaging-and-installation"></a>
 #### 2. Modernize packaging and installation [Completed]
 
 Audit status:
@@ -131,6 +94,7 @@ Result:
 - `#191`, `#251`, `#255`, and `#261` should be treated as substantially
   addressed in this checkout's baseline workflow
 
+<a id="rebuild-the-test-harness"></a>
 #### 3. Rebuild the test harness so it works on supported Python [Completed]
 
 Audit status:
@@ -162,6 +126,7 @@ Result:
 
 ### P1: Fix correctness bugs in parsing and merging
 
+<a id="fix-limit-parsing"></a>
 #### 4. Fix `--limit` parsing to support commas correctly [Completed]
 
 Audit status:
@@ -178,6 +143,7 @@ Remaining caution:
 - this is still a simple homegrown parser, not a full reimplementation of
   Ansible's host-pattern grammar
 
+<a id="fix-parser-comments-and-vars"></a>
 #### 5. Fix parser handling of comments and `:vars` sections [Completed]
 
 Audit status:
@@ -192,6 +158,7 @@ Result:
 - the `#232` parser bug should be treated as addressed in this checkout
 - PR `#214` is best treated as already reflected here rather than pending local work
 
+<a id="stop-using-nondeterministic-traversal-order"></a>
 #### 6. Stop using nondeterministic traversal order [Completed]
 
 Audit status:
@@ -213,10 +180,19 @@ Result:
   are already fixed locally
 - the current precedence behavior is now locked in with regression coverage
 
+<a id="fix-deep-merge-semantics"></a>
 #### 7. Fix deep merge semantics [Partially completed]
 
 Audit status:
 
+- `ansiblecmdb_ng.util.MERGE_RULES` now documents the current merge contract in
+  one place
+- `deepupdate()` now follows that documented policy explicitly for:
+  - dict recursion
+  - list extension
+  - set union
+  - type-mismatch overwrite
+  - `overwrite=False` fill-only behavior
 - `deepupdate()` now overwrites incompatible scalar/dict targets when a later
   source provides a list
 - `deepupdate()` now overwrites incompatible targets when a later source
@@ -226,16 +202,21 @@ Audit status:
   - scalar-to-list overwrite
   - list-to-set overwrite
   - set-to-set merge
+  - nested dict recursion
+  - `overwrite=False` preserving existing scalars
+  - `overwrite=False` still filling nested missing keys
 
 What is still incomplete:
 
-- merge rules are still implicit rather than explicitly modeled
+- merge behavior is explicit now, but it is still generic rather than
+  source-aware
 - provenance-aware merge behavior does not exist yet
 
 Recommendation:
 
 - keep this on the future-work list, but as hardening, not as an unfixed crash
 
+<a id="improve-dynamic-inventory-support"></a>
 #### 8. Improve dynamic inventory support [Partially completed]
 
 Audit status:
@@ -266,6 +247,7 @@ Recommendation:
 
 ### P1: Harden rendering and template behavior
 
+<a id="make-rendering-robust-to-partial-facts"></a>
 #### 9. Make the rendering layer robust to partial facts [Partially completed]
 
 Audit status:
@@ -295,6 +277,7 @@ Recommendation:
 
 - keep the larger normalization work on the roadmap
 
+<a id="fix-split-output-templates"></a>
 #### 10. Fix split-output templates to stop hardcoding `cmdb/` [Completed]
 
 Audit status:
@@ -308,6 +291,7 @@ Result:
 
 - issue `#250` should no longer be treated as untouched local work
 
+<a id="fix-local-js-asset-handling"></a>
 #### 11. Fix `local_js=1` asset handling [Completed]
 
 Audit status:
@@ -326,6 +310,7 @@ Result:
 
 - issue `#202` should be treated as addressed locally
 
+<a id="reduce-logic-embedded-in-mako-templates"></a>
 #### 12. Reduce logic embedded in Mako templates [Partially completed]
 
 Audit status:
@@ -347,6 +332,7 @@ Recommendation:
 
 ### P2: CLI and code health cleanup
 
+<a id="split-cli-from-library-code-cleanly"></a>
 #### 13. Split CLI from library code cleanly [Completed]
 
 Audit status:
@@ -360,6 +346,7 @@ Result:
 
 - the CLI split should not remain on the pending-work list
 
+<a id="remove-python-2-support-and-compatibility-baggage"></a>
 #### 14. Remove Python 2 support and compatibility baggage [Completed]
 
 Audit status:
@@ -379,6 +366,7 @@ Result:
 - the Python-2 compatibility cleanup should no longer be treated as pending
   local work
 
+<a id="clean-up-docs-and-release-workflow"></a>
 #### 15. Clean up docs and release workflow [Completed]
 
 Audit status:

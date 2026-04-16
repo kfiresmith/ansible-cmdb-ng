@@ -15,7 +15,7 @@ import ansiblecmdb_ng
 from ansiblecmdb_ng.cli import load_exclude_vars_file, parse_exclude_vars, resolve_exclude_vars
 from ansiblecmdb_ng.parser import HostsParser
 from ansiblecmdb_ng.render import Render
-from ansiblecmdb_ng.util import deepupdate
+from ansiblecmdb_ng.util import MERGE_RULES, deepupdate
 from ansiblecmdb_ng.version import get_build_version, get_source_version
 
 
@@ -236,6 +236,33 @@ class UtilityTestCase(unittest.TestCase):
         target = {"k": {"x"}}
         deepupdate(target, {"k": {"y"}})
         self.assertEqual(target["k"], {"x", "y"})
+
+    def testDeepUpdateRecursesIntoNestedDicts(self):
+        target = {"k": {"left": 1}}
+        deepupdate(target, {"k": {"right": 2}})
+        self.assertEqual(target["k"], {"left": 1, "right": 2})
+
+    def testDeepUpdateWithOverwriteFalsePreservesExistingScalar(self):
+        target = {"k": "keep"}
+        deepupdate(target, {"k": "replace"}, overwrite=False)
+        self.assertEqual(target["k"], "keep")
+
+    def testDeepUpdateWithOverwriteFalseStillFillsNestedMissingKeys(self):
+        target = {"k": {"left": 1}}
+        deepupdate(target, {"k": {"left": 9, "right": 2}}, overwrite=False)
+        self.assertEqual(target["k"], {"left": 1, "right": 2})
+
+    def testMergeRulesDocumentCurrentPolicy(self):
+        self.assertEqual(
+            MERGE_RULES,
+            {
+                "dict+dict": "recurse into nested mappings",
+                "list+list": "extend the existing list when overwrite is enabled",
+                "set+set": "union the existing and incoming sets when overwrite is enabled",
+                "type-mismatch": "replace the existing value with a copy of the incoming value when overwrite is enabled",
+                "overwrite-false": "only populate missing keys and recurse into existing nested dicts",
+            },
+        )
 
     def testParseExcludeVarsSupportsCommaSeparatedList(self):
         self.assertEqual(

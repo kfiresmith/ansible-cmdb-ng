@@ -153,6 +153,58 @@ def host_root_disk_free_gib(host):
     return round(_root_mount(host).get('size_available', 0) / 1073741824.0, 1)
 
 
+def _usage_bar(used, total, divisor):
+    if total is None or total < 0:
+        return None
+
+    if total == 0:
+        return {
+            'sort_used': '0',
+            'used_percent': 0,
+            'detail_used': 0,
+            'detail_total': 0,
+        }
+
+    return {
+        'sort_used': '%f' % (float(used) / total),
+        'used_percent': float(used) / total * 100,
+        'detail_used': round(used / divisor, 1),
+        'detail_total': round(total / divisor, 1),
+    }
+
+
+def host_memory_usage_bar(host):
+    memory_mb = _facts(host).get('ansible_memory_mb', {})
+    used = memory_mb.get('nocache', {}).get('used', 0)
+    total = memory_mb.get('real', {}).get('total', 0)
+    return _usage_bar(used, total, 1024.0)
+
+
+def host_swap_usage_bar(host):
+    memory_mb = _facts(host).get('ansible_memory_mb', {})
+    used = memory_mb.get('swap', {}).get('used', 0)
+    total = memory_mb.get('swap', {}).get('total', 0)
+    return _usage_bar(used, total, 1024.0)
+
+
+def host_disk_usage_bars(host):
+    usage_bars = []
+    for mount in _facts(host).get('ansible_mounts', []):
+        mount_name = mount.get('mount')
+        if not mount_name:
+            continue
+
+        size_total = mount.get('size_total', 0) or 0
+        size_available = mount.get('size_available', 0) or 0
+        usage = _usage_bar(size_total - size_available, size_total, 1073741824.0)
+        if usage is None:
+            continue
+        usage['mount'] = mount_name
+        usage_bars.append(usage)
+
+    return usage_bars
+
+
 def summary_columns(include_mac=False):
     columns = [
         {'title': 'Name', 'id': 'name', 'visible': True, 'field': _name},

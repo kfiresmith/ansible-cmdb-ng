@@ -16,15 +16,18 @@ from ansiblecmdb_ng.cli import load_exclude_vars_file, parse_exclude_vars, resol
 from ansiblecmdb_ng.parser import HostsParser
 from ansiblecmdb_ng.presenter import (
     column_values,
+    host_disk_usage_bars,
     host_fqdn,
     host_all_ipv4,
     host_os_name,
     host_os_version,
+    host_memory_usage_bar,
     host_root_disk_free_gib,
     host_root_disk_total_gib,
     host_system_type,
     host_main_ip,
     host_os,
+    host_swap_usage_bar,
     host_vcpus,
     select_columns,
     summary_columns,
@@ -358,6 +361,59 @@ class UtilityTestCase(unittest.TestCase):
         self.assertEqual(host_root_disk_total_gib(host), 20.0)
         self.assertEqual(host_root_disk_free_gib(host), 8.0)
 
+    def testPresenterBuildsUsageBars(self):
+        host = {
+            "ansible_facts": {
+                "ansible_memory_mb": {
+                    "nocache": {"used": 4096},
+                    "real": {"total": 8192},
+                    "swap": {"used": 1024, "total": 2048},
+                },
+                "ansible_mounts": [
+                    {"mount": "/", "size_total": 10 * 1073741824, "size_available": 3 * 1073741824},
+                    {"mount": "/data", "size_total": 0, "size_available": 0},
+                    {"size_total": 1, "size_available": 0},
+                ],
+            }
+        }
+        self.assertEqual(
+            host_memory_usage_bar(host),
+            {
+                "sort_used": "0.500000",
+                "used_percent": 50.0,
+                "detail_used": 4.0,
+                "detail_total": 8.0,
+            },
+        )
+        self.assertEqual(
+            host_swap_usage_bar(host),
+            {
+                "sort_used": "0.500000",
+                "used_percent": 50.0,
+                "detail_used": 1.0,
+                "detail_total": 2.0,
+            },
+        )
+        self.assertEqual(
+            host_disk_usage_bars(host),
+            [
+                {
+                    "mount": "/",
+                    "sort_used": "0.700000",
+                    "used_percent": 70.0,
+                    "detail_used": 7.0,
+                    "detail_total": 10.0,
+                },
+                {
+                    "mount": "/data",
+                    "sort_used": "0",
+                    "used_percent": 0,
+                    "detail_used": 0,
+                    "detail_total": 0,
+                },
+            ],
+        )
+
     def testParseExcludeVarsSupportsCommaSeparatedList(self):
         self.assertEqual(
             parse_exclude_vars("ansible_*, vault_*, site_defaults"),
@@ -524,6 +580,45 @@ class RenderTestCase(unittest.TestCase):
         self.assertIn('"192.168.50.20"', sql_output)
         self.assertIn('"7.5"', sql_output)
         self.assertIn(',\n        0,\n        0.0,\n        10.0,\n        3.0', sql_output)
+
+    def testHtmlFancyUsesSharedUsageBarPresenterLogic(self):
+        tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]
+        hosts = {
+            "usage.local": {
+                "name": "usage.local",
+                "hostvars": {},
+                "groups": set(),
+                "ansible_facts": {
+                    "ansible_memory_mb": {
+                        "nocache": {"used": 4096},
+                        "real": {"total": 8192},
+                        "swap": {"used": 1024, "total": 2048},
+                    },
+                    "ansible_mounts": [
+                        {"mount": "/", "size_total": 10 * 1073741824, "size_available": 3 * 1073741824},
+                    ],
+                },
+            }
+        }
+        params = {
+            "version": "test",
+            "data_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "lib_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "log": logging.getLogger(__name__),
+            "local_js": "0",
+            "columns": ["mem_usage", "swap_usage", "disk_usage"],
+            "exclude_columns": None,
+            "cust_cols": [],
+        }
+
+        html_output = Render("html_fancy", tpl_dir).render(hosts, params)
+        if isinstance(html_output, bytes):
+            html_output = html_output.decode("utf8")
+        self.assertIn("(4.0 / 8.0 GiB)", html_output)
+        self.assertIn("(1.0 / 2.0 GiB)", html_output)
+        self.assertIn("width:70.0px", html_output)
+        self.assertIn("(7.0 / 10.0 GiB)", html_output)
+        self.assertIn("\n        /\n", html_output)
 
     def testCsvAndTxtTableTemplatesHandleSparseFacts(self):
         tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]

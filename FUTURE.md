@@ -41,7 +41,7 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 40 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 42 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -277,6 +277,9 @@ Audit status:
 - `sql.tpl` now uses the same shared presenter rules for host summary fields,
   which makes SQL output consistent with the other formats for Windows primary
   IP selection and OpenBSD version / vCPU handling
+- `html_fancy_defs.html` now uses shared presenter helpers for memory, swap,
+  and disk usage-bar calculations instead of doing percentage and GiB math
+  inline in the template
 - `test/test.py` now exercises sparse-fact rendering across:
   - `markdown`
   - `html_fancy`
@@ -347,14 +350,18 @@ Audit status:
   - OpenBSD-aware OS labels
   - shared FQDN, system, kernel, architecture, virtualization, vCPU, RAM, and
     root-disk display helpers
+- the presenter layer now also centralizes usage-bar data preparation for:
+  - memory usage
+  - swap usage
+  - per-mount disk usage
 - `csv.tpl` and `txt_table.tpl` now delegate their repeated summary-column
   extraction logic to that presenter layer
 - `markdown.tpl`, `html_fancy_defs.html`, and `sql.tpl` now reuse that
   presenter logic
   instead of carrying their own copies of the same host-summary rules
 - `test/test.py` now covers presenter column selection and sparse-host value
-  extraction directly, plus Windows/OpenBSD presenter edge cases and SQL
-  summary-field behavior
+  extraction directly, plus Windows/OpenBSD presenter edge cases, SQL
+  summary-field behavior, and fancy-HTML usage-bar rendering
 
 What is still incomplete:
 

@@ -179,6 +179,67 @@ def host_physdisk_sizes(host):
     return ['{0}: {1}'.format(name, info.get('size', '')) for name, info in sorted(devices.items())]
 
 
+def host_ipv4_network_rows(host):
+    rows = []
+    for iface_name in sorted(_facts(host).get('ansible_interfaces', [])):
+        if not isinstance(iface_name, str):
+            continue
+        iface = _facts(host).get('ansible_{0}'.format(iface_name), {})
+        if not isinstance(iface, dict):
+            continue
+
+        networks = []
+        primary = iface.get('ipv4')
+        if isinstance(primary, dict):
+            networks.append(primary)
+        secondaries = iface.get('ipv4_secondaries') or []
+        if isinstance(secondaries, list):
+            networks.extend([secondary for secondary in secondaries if isinstance(secondary, dict)])
+
+        for network in networks:
+            address = network.get('address')
+            if not address:
+                continue
+            rows.append(
+                {
+                    'interface': iface_name,
+                    'address': address,
+                    'network': network.get('network', ''),
+                    'netmask': network.get('netmask', ''),
+                }
+            )
+    return rows
+
+
+def host_interface_details(host):
+    interfaces = _facts(host).get('ansible_interfaces', [])
+    if not interfaces:
+        return []
+
+    if isinstance(interfaces[0], str):
+        details = []
+        for iface_name in sorted(interfaces):
+            details.append(
+                {
+                    'name': iface_name,
+                    'details': _facts(host).get('ansible_{0}'.format(iface_name)),
+                }
+            )
+        return details
+
+    if isinstance(interfaces[0], dict):
+        return [
+            {
+                'name': iface.get('interface_name', 'Unknown'),
+                'details': iface,
+            }
+            for iface in interfaces
+            if isinstance(iface, dict)
+        ]
+
+    return []
+
+
 def host_disk_avail(host):
     mounts = _facts(host).get('ansible_mounts', [])
     values = []

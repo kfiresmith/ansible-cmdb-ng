@@ -27,6 +27,8 @@ from ansiblecmdb_ng.presenter import (
     host_gathered_iso8601,
     host_groups,
     host_interface_count,
+    host_interface_details,
+    host_ipv4_network_rows,
     host_kernel,
     host_os_name,
     host_os_version,
@@ -462,6 +464,79 @@ class UtilityTestCase(unittest.TestCase):
         self.assertEqual(
             host_physdisk_sizes(host),
             ["sda: 100.00 GB", "sdb: 200.00 GB"],
+        )
+
+    def testPresenterBuildsNetworkRowsAndInterfaceDetails(self):
+        host = {
+            "ansible_facts": {
+                "ansible_interfaces": ["eth1", "eth0", "lo"],
+                "ansible_eth0": {
+                    "ipv4": {
+                        "address": "10.0.0.10",
+                        "network": "10.0.0.0",
+                        "netmask": "255.255.255.0",
+                    },
+                    "ipv4_secondaries": [
+                        {"address": "10.0.0.11", "network": "10.0.0.0"},
+                        {"network": "10.0.0.0"},
+                    ],
+                },
+                "ansible_eth1": {
+                    "ipv4": {
+                        "address": "172.16.0.5",
+                        "network": "172.16.0.0",
+                    },
+                },
+                "ansible_lo": {},
+            }
+        }
+        self.assertEqual(
+            host_ipv4_network_rows(host),
+            [
+                {
+                    "interface": "eth0",
+                    "address": "10.0.0.10",
+                    "network": "10.0.0.0",
+                    "netmask": "255.255.255.0",
+                },
+                {
+                    "interface": "eth0",
+                    "address": "10.0.0.11",
+                    "network": "10.0.0.0",
+                    "netmask": "",
+                },
+                {
+                    "interface": "eth1",
+                    "address": "172.16.0.5",
+                    "network": "172.16.0.0",
+                    "netmask": "",
+                },
+            ],
+        )
+        self.assertEqual(
+            host_interface_details(host),
+            [
+                {"name": "eth0", "details": host["ansible_facts"]["ansible_eth0"]},
+                {"name": "eth1", "details": host["ansible_facts"]["ansible_eth1"]},
+                {"name": "lo", "details": host["ansible_facts"]["ansible_lo"]},
+            ],
+        )
+
+    def testPresenterBuildsDictBasedInterfaceDetails(self):
+        host = {
+            "ansible_facts": {
+                "ansible_interfaces": [
+                    {"interface_name": "Ethernet0", "mtu": 1500},
+                    {"mtu": 9000},
+                ],
+            }
+        }
+        self.assertEqual(
+            host_interface_details(host),
+            [
+                {"name": "Ethernet0", "details": {"interface_name": "Ethernet0", "mtu": 1500}},
+                {"name": "Unknown", "details": {"mtu": 9000}},
+            ],
         )
 
     def testParseExcludeVarsSupportsCommaSeparatedList(self):

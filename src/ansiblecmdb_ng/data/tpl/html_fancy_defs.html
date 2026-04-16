@@ -20,6 +20,8 @@
         host_gathered_iso8601 as presenter_host_gathered_iso8601,
         host_groups as presenter_host_groups,
         host_interface_count as presenter_host_interface_count,
+        host_interface_details as presenter_host_interface_details,
+        host_ipv4_network_rows as presenter_host_ipv4_network_rows,
         host_main_ip as presenter_host_main_ip,
         host_memory_usage_bar as presenter_host_memory_usage_bar,
         host_os as presenter_host_os,
@@ -850,6 +852,7 @@ def static_asset_data_uri(data_dir, *parts):
     <tr><th>All IPv6</th><td>${'<br>'.join(jsonxs(host, 'ansible_facts.ansible_all_ipv6_addresses', default=[]))}</td></tr>
   </table>
   % if jsonxs(host, 'ansible_facts.ansible_os_family', default='') != "Windows":
+    <% ipv4_network_rows = presenter_host_ipv4_network_rows(host) %>
     <table class="net_overview">
       <tr>
         <th>IPv4 Networks</th>
@@ -861,31 +864,13 @@ def static_asset_data_uri(data_dir, *parts):
               <th>network</th>
               <th>netmask</th>
             </tr>
-            % for iface_name in sorted(jsonxs(host, 'ansible_facts.ansible_interfaces', default=[])):
-              <% iface = jsonxs(host, 'ansible_facts.ansible_' + iface_name, default={}) %>
-              <%
-                nets = []
-                primary = iface.get('ipv4')
-                if isinstance(primary, dict):
-                  nets.append(primary)
-                secondaries = iface.get('ipv4_secondaries') or []
-                if isinstance(secondaries, list):
-                  nets.extend([secondary for secondary in secondaries if isinstance(secondary, dict)])
-              %>
-              % for net in nets:
-                % if 'address' in net:
-                  <tr>
-                    <td>${iface_name}</td>
-                    <td>${net['address']}</td>
-                    <td>${net.get('network', '')}</td>
-                    % if 'netmask' in net:
-                      <td>${net['netmask']}</td>
-                    % else:
-                      <td></td>
-                    % endif
-                  </tr>
-                % endif
-              % endfor
+            % for row in ipv4_network_rows:
+              <tr>
+                <td>${row['interface']}</td>
+                <td>${row['address']}</td>
+                <td>${row['network']}</td>
+                <td>${row['netmask']}</td>
+              </tr>
             % endfor
           </table>
         </td>
@@ -893,37 +878,28 @@ def static_asset_data_uri(data_dir, *parts):
     </table>
   % endif
 
-  <% ifaces = jsonxs(host, 'ansible_facts.ansible_interfaces', default=[]) %>
-  % if len(ifaces) > 0:
+  <% interface_details = presenter_host_interface_details(host) %>
+  % if len(interface_details) > 0:
     <h5 class="toggle-collapse ${collapsed_class}">Interface details</h5>
     <div class="collapsable ${collapsed_class}">
     <table class="net_iface_details">
       <tr>
         <th>Interface details</th>
         <td>
-          % if isinstance(ifaces[0], str):
-            ## Interfaces are strings and the interface details are found in
-            ## ansible_facts.ansible_{interfacename}
-            <table>
-              % for iface in sorted(ifaces):
-                <tr>
-                  <th>${iface}</th>
-                  <td>
-                    % try:
-                      ${r_dict(jsonxs(host, 'ansible_facts.ansible_%s' % (iface)))}
-                    % except KeyError:
-                      No information available
-                    % endtry
-                  </td>
-                </tr>
-              % endfor
-            </table>
-          % elif isinstance(ifaces[0], dict):
-            ## Interfaces are dicts, with the interface details already in it.
-            % for iface in ifaces:
-              ${r_dict(iface)}
+          <table>
+            % for iface in interface_details:
+              <tr>
+                <th>${iface['name']}</th>
+                <td>
+                  % if isinstance(iface['details'], dict):
+                    ${r_dict(iface['details'])}
+                  % else:
+                    No information available
+                  % endif
+                </td>
+              </tr>
             % endfor
-          % endif
+          </table>
         </td>
       </tr>
     </table>

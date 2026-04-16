@@ -20,6 +20,7 @@ from ansiblecmdb_ng.presenter import (
     host_comment,
     host_customer,
     host_custom_facts,
+    host_custom_var_rows,
     host_disk_usage_bars,
     host_dtap,
     host_external_id,
@@ -706,6 +707,23 @@ class UtilityTestCase(unittest.TestCase):
             },
         )
 
+    def testPresenterBuildsCustomVariableRows(self):
+        host = {
+            "hostvars": {
+                "z_last": "done",
+                "a_first": {"nested": True},
+                "m_mid": ["one", "two"],
+            }
+        }
+        self.assertEqual(
+            host_custom_var_rows(host),
+            [
+                {"label": "a_first", "value": {"nested": True}},
+                {"label": "m_mid", "value": ["one", "two"]},
+                {"label": "z_last", "value": "done"},
+            ],
+        )
+
     def testParseExcludeVarsSupportsCommaSeparatedList(self):
         self.assertEqual(
             parse_exclude_vars("ansible_*, vault_*, site_defaults"),
@@ -949,6 +967,42 @@ class RenderTestCase(unittest.TestCase):
         self.assertIn("Custom facts", html_output)
         self.assertIn("generated_by", html_output)
         self.assertIn("facter_domain", html_output)
+
+    def testHtmlFancyUsesPresenterGroupsAndCustomVariables(self):
+        tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]
+        hosts = {
+            "vars.local": {
+                "name": "vars.local",
+                "hostvars": {
+                    "z_last": "done",
+                    "a_first": {"nested": True},
+                },
+                "groups": {"prod", "db"},
+                "ansible_facts": {
+                    "ansible_hostname": "vars",
+                },
+            }
+        }
+        params = {
+            "version": "test",
+            "data_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "lib_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "log": logging.getLogger(__name__),
+            "local_js": "0",
+            "columns": None,
+            "exclude_columns": None,
+            "cust_cols": [],
+        }
+
+        html_output = Render("html_fancy", tpl_dir).render(hosts, params)
+        if isinstance(html_output, bytes):
+            html_output = html_output.decode("utf8")
+        self.assertIn("Groups", html_output)
+        self.assertIn("<li>db</li>", html_output)
+        self.assertIn("<li>prod</li>", html_output)
+        self.assertIn("Custom variables", html_output)
+        self.assertIn("a_first", html_output)
+        self.assertIn("nested", html_output)
 
     def testCsvAndTxtTableTemplatesHandleSparseFacts(self):
         tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]

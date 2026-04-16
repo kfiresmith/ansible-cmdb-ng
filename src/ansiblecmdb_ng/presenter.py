@@ -323,6 +323,10 @@ def host_storage_rows(host):
     ]
 
 
+def host_custom_var_rows(host):
+    return [{'label': key, 'value': value} for key, value in sorted(_hostvars(host).items())]
+
+
 def host_local_facts(host):
     local_facts = _facts(host).get('ansible_local', {})
     if isinstance(local_facts, dict):

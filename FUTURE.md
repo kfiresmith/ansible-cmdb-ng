@@ -41,7 +41,7 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 51 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 53 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -296,6 +296,9 @@ Audit status:
 - `html_fancy_defs.html` now also uses presenter helpers for `ansible_local`,
   `facter_*`, and controller-side `custom_facts` extraction before rendering
   the corresponding detailed fact blocks
+- `html_fancy_defs.html` now also uses presenter-owned ordering for the
+  `Groups` section and presenter-owned row payloads for the `Custom variables`
+  section instead of sorting and branching over hostvars inline
 - `test/test.py` now exercises sparse-fact rendering across:
   - `markdown`
   - `html_fancy`
@@ -389,6 +392,9 @@ Audit status:
   - `ansible_local`
   - `facter_*`
   - controller-side `custom_facts`
+- the presenter layer now also centralizes:
+  - sorted custom-variable detail rows for inventory-derived `hostvars`
+  - sorted group lists reused by both summary and detailed fancy-HTML sections
 - `csv.tpl` and `txt_table.tpl` now delegate their repeated summary-column
   extraction logic to that presenter layer
 - `markdown.tpl`, `html_fancy_defs.html`, and `sql.tpl` now reuse that

@@ -13,6 +13,7 @@
         host_comment as presenter_host_comment,
         host_cpu_type as presenter_host_cpu_type,
         host_custom_facts as presenter_host_custom_facts,
+        host_custom_var_rows as presenter_host_custom_var_rows,
         host_customer as presenter_host_customer,
         host_disk_usage_bars as presenter_host_disk_usage_bars,
         host_dtap as presenter_host_dtap,
@@ -735,12 +736,13 @@ def static_asset_data_uri(data_dir, *parts):
 </%def>
 
 <%def name="host_groups(host, collapsed_class)">
-  % if len(host.get('groups', [])) != 0:
+  <% groups = presenter_host_groups(host) %>
+  % if groups:
     <h4 class="toggle-collapse ${collapsed_class}">Groups</h4>
     <div class="collapsable ${collapsed_class}">
     <p class="desc">This host belongs to the following groups:</p>
     <ul>
-      % for group in sorted(host.get('groups', [])):
+      % for group in groups:
         <li>${group}</li>
       % endfor
     </ul>
@@ -749,30 +751,15 @@ def static_asset_data_uri(data_dir, *parts):
 </%def>
 
 <%def name="host_custvars(host, collapsed_class)">
-  % if len(host['hostvars']) != 0:
+  <% custom_var_rows = presenter_host_custom_var_rows(host) %>
+  % if custom_var_rows:
     <h4 class="toggle-collapse ${collapsed_class}">Custom variables</h4>
     <div class="collapsable ${collapsed_class}">
     <p class="desc">These are a combination of group and host variables as read
     from the inventory, that apply for this host. <b>Careful:</b> these
     variables may be overridden in various places by Ansible</p>
     <table>
-      % for var_name in sorted(host.get('hostvars', {}).keys()):
-        <%
-        var_value = host['hostvars'][var_name]
-        %>
-        <tr>
-          <th>${var_name}</th>
-          <td>
-            % if type(var_value) == dict:
-              ${r_dict(var_value)}
-            % elif type(var_value) == list:
-              ${r_list(var_value)}
-            % else:
-              ${var_value}
-            % endif
-          </td>
-        </tr>
-      % endfor
+      ${render_detail_rows(custom_var_rows)}
     </table>
     </div>
   % endif

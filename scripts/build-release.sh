@@ -7,6 +7,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 ROOT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 DIST_DIR="$ROOT_DIR/dist"
 BUILD_DIR="$ROOT_DIR/build/release"
+REVISION_FILE="$DIST_DIR/.build-release-revision"
 
 MODE="${1:-all}"
 
@@ -30,14 +31,11 @@ PY
 mkdir -p "$DIST_DIR"
 
 BUILD_REVISION=$(
-    python3 - <<'PY' "$PY_VERSION" "$DIST_DIR" "${ANSIBLE_CMDB_NG_BUILD_REVISION:-}"
-import os
-import re
+    python3 - <<'PY' "$REVISION_FILE" "${ANSIBLE_CMDB_NG_BUILD_REVISION:-}"
 import sys
 
-source_version = sys.argv[1]
-dist_dir = sys.argv[2]
-override = sys.argv[3].strip()
+revision_file = sys.argv[1]
+override = sys.argv[2].strip()
 
 if override:
     value = override
@@ -47,23 +45,12 @@ if override:
     print(f"r{revision}")
     raise SystemExit
 
-base_version = source_version
-if "+" in source_version:
-    public, local = source_version.split("+", 1)
-    if local == "master":
-        base_version = public
-
-wheel_pattern = re.compile(re.escape(base_version) + r"\+r(\d+)")
-deb_base_version = base_version.replace(".dev", "~dev", 1)
-deb_pattern = re.compile(re.escape(deb_base_version) + r"\+r(\d+)")
-
 highest = 0
-if os.path.isdir(dist_dir):
-    for name in os.listdir(dist_dir):
-        for pattern in (wheel_pattern, deb_pattern):
-            match = pattern.search(name)
-            if match:
-                highest = max(highest, int(match.group(1)))
+try:
+    with open(revision_file, "r", encoding="utf8") as handle:
+        highest = int(handle.read().strip() or "0")
+except FileNotFoundError:
+    highest = 0
 
 print(f"r{highest + 1}")
 PY
@@ -144,16 +131,21 @@ EOF
 
 case "$MODE" in
     all)
+        rm -f "$DIST_DIR"/*.deb "$DIST_DIR"/*.whl
         build_wheel
         build_deb
         ;;
     wheel)
+        rm -f "$DIST_DIR"/*.whl
         build_wheel
         ;;
     deb)
+        rm -f "$DIST_DIR"/*.deb
         build_deb
         ;;
 esac
+
+printf '%s\n' "${BUILD_REVISION#r}" > "$REVISION_FILE"
 
 echo "Built release artifacts in $DIST_DIR"
 echo "Build version: $BUILD_VERSION"

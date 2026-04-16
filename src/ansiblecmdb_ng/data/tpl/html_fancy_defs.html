@@ -393,7 +393,7 @@ def static_asset_text(data_dir, *parts):
         margin: 32px;
       }
 
-      #host_overview_tbl_wrapper {
+      #host_overview_shell {
         margin-top: 24px;
         margin-left: 16px;
         padding: 18px 18px 8px 18px;
@@ -401,6 +401,14 @@ def static_asset_text(data_dir, *parts):
         border: 1px solid rgba(187, 188, 188, 0.42);
         border-radius: 20px;
         box-shadow: var(--shadow-soft);
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      #host_overview_shell #host_overview_tbl_wrapper {
+        min-width: 100%;
       }
 
       #host_overview table {
@@ -450,10 +458,36 @@ def static_asset_text(data_dir, *parts):
         color: var(--whoi-blue);
       }
 
+      #host_overview thead th:first-child,
+      #host_overview tbody td:first-child {
+        position: sticky;
+        left: 0;
+      }
+
+      #host_overview thead th:first-child {
+        z-index: 3;
+        background: rgba(244, 250, 252, 0.98);
+        box-shadow: 12px 0 18px rgba(4, 30, 66, 0.06);
+      }
+
       #host_overview tbody td {
         color: var(--whoi-gray-700);
         padding: 10px 12px;
         vertical-align: middle;
+      }
+
+      #host_overview tbody td:first-child {
+        z-index: 2;
+        background: rgba(255, 255, 255, 0.98);
+        box-shadow: 12px 0 18px rgba(4, 30, 66, 0.04);
+      }
+
+      #host_overview tbody tr:nth-child(even) td:first-child {
+        background-color: rgba(241, 246, 249, 0.98);
+      }
+
+      #host_overview tr:hover td:first-child {
+        background-color: rgba(232, 245, 250, 0.98);
       }
 
       #host_overview tbody a {
@@ -754,7 +788,7 @@ def static_asset_text(data_dir, *parts):
           margin-top: 24px;
         }
 
-        #host_overview_tbl_wrapper {
+        #host_overview_shell {
           margin-left: 0;
           padding: 14px 12px 8px 12px;
         }
@@ -849,7 +883,7 @@ def static_asset_text(data_dir, *parts):
 <%def name="html_host_overview(cols, hosts, skip_empty=False, **kwargs)">
   <div id="host_overview">
     <h2>Host overview</h2>
-    <div id="host_overview_tbl_wrapper">
+    <div id="host_overview_shell">
       <table id="host_overview_tbl" class="demo display dataTable compact">
       <thead>
         <tr>

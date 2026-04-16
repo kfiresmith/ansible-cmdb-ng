@@ -511,6 +511,9 @@ Audit status:
 - `build-release.sh` now uses short readable revision suffixes like `r1`,
   `r2`, etc. for local artifacts instead of timestamp-heavy filenames, while
   still emitting Python- and Debian-compatible versions
+- `build-release.sh` now also clears older wheel and `.deb` artifacts from
+  `dist/` before each rebuild while keeping revision continuity in the hidden
+  `dist/.build-release-revision` counter
 - explicit template names with extensions such as `-t html_fancy_split.py` and
   `-t html_fancy.tpl` now resolve correctly in installed-package runs instead of
   being looked up as `.py.py` / `.tpl.tpl`
@@ -571,6 +574,12 @@ Audit status:
   - striped overview rows for scanability
   - more polished search/filter pill styling and focus treatment
   - mobile-friendly search input sizing
+- the host overview card no longer reuses DataTables' generated wrapper ID, and
+  wide all-columns table views now stay contained within the styled surface via
+  horizontal scrolling instead of visually spilling past the border treatment
+- the host overview now keeps the leftmost hostname column visible while the
+  rest of the table scrolls horizontally, which makes the all-columns view much
+  easier to read
 - the overview table no longer depends on the old sort-arrow image assets for
   its sort and filter affordances; those cues now come from CSS-native glyphs
 - `test/test.py` now checks for the WHOI palette variables, approved font stack,

@@ -15,7 +15,9 @@ src/ansiblecmdb_ng/__main__.py
 src/ansiblecmdb_ng/ansible.py
 src/ansiblecmdb_ng/cli.py
 src/ansiblecmdb_ng/ihateyaml.py
+src/ansiblecmdb_ng/normalized.py
 src/ansiblecmdb_ng/parser.py
+src/ansiblecmdb_ng/presenter.py
 src/ansiblecmdb_ng/render.py
 src/ansiblecmdb_ng/util.py
 src/ansiblecmdb_ng/version.py

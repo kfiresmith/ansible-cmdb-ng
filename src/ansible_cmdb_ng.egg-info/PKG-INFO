@@ -1,6 +1,6 @@
 Metadata-Version: 2.1
 Name: ansible-cmdb-ng
-Version: 0.dev0+master.20260416141728
+Version: 0.dev0+master
 Summary: Generate CMDB-style reports from Ansible fact gathering output
 Home-page: https://gitlab-internal.whoi.edu/information-services/is-linux/ansible-cmdb-ng
 Author: ansible-cmdb-ng contributors
@@ -69,6 +69,8 @@ direction.
 `ansible-cmdb-ng` reads Ansible fact output and turns it into browsable,
 searchable reports. It can also merge in information from inventory files,
 `host_vars`, `group_vars`, dynamic inventory, and user-defined extensions.
+When `ansible-inventory` is available, explicit YAML/JSON inventory sources are
+also supported through its `--list` output path.
 
 Built-in output formats currently include:
 

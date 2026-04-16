@@ -1079,6 +1079,12 @@ class RenderTestCase(unittest.TestCase):
         self.assertIn("linear-gradient(135deg, rgba(0, 169, 224, 0.18), transparent 28%)", output)
         self.assertIn("border-radius: 999px;", output)
         self.assertIn("rgba(255, 255, 255, 0.78) 25%, transparent 25%", output)
+        self.assertIn("#host_overview_shell {", output)
+        self.assertIn("-webkit-overflow-scrolling: touch;", output)
+        self.assertIn("#host_overview_shell #host_overview_tbl_wrapper {", output)
+        self.assertIn("#host_overview thead th:first-child,", output)
+        self.assertIn("position: sticky;", output)
+        self.assertIn("box-shadow: 12px 0 18px rgba(4, 30, 66, 0.06);", output)
         self.assertIn('content: "↕";', output)
         self.assertIn('content: "↗";', output)
 

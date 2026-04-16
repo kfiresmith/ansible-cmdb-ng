@@ -224,8 +224,10 @@ artifacts instead of timestamps, for example:
 - `ansible_cmdb_ng-0.dev0+r1-py3-none-any.whl`
 - `ansible-cmdb-ng_0~dev0+r1_all.deb`
 
-By default it auto-increments the revision from the matching artifacts already
-present in `dist/`. You can override it explicitly with
+Each run removes older wheel and `.deb` artifacts for the selected build mode
+before writing the new ones, so `dist/` stays uncluttered. A hidden
+`dist/.build-release-revision` counter keeps the short revision sequence moving
+forward across rebuilds. You can override it explicitly with
 `ANSIBLE_CMDB_NG_BUILD_REVISION`, for example:
 
     ANSIBLE_CMDB_NG_BUILD_REVISION=7 ./scripts/build-release.sh

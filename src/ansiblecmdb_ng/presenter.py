@@ -6,6 +6,10 @@ def _name(host):
     return host.get('name', '')
 
 
+def _hostvars(host):
+    return host.get('hostvars', {})
+
+
 def host_fqdn(host):
     return _facts(host).get('ansible_fqdn', '')
 
@@ -25,6 +29,22 @@ def host_all_ipv4(host):
     if facts.get('ansible_os_family', '') == 'Windows':
         return [ip for ip in facts.get('ansible_ip_addresses', []) if ':' not in ip]
     return facts.get('ansible_all_ipv4_addresses', [])
+
+
+def host_all_ipv6(host):
+    return _facts(host).get('ansible_all_ipv6_addresses', [])
+
+
+def host_groups(host):
+    return sorted(host.get('groups', []))
+
+
+def host_dtap(host):
+    return _hostvars(host).get('dtap', '')
+
+
+def host_customer(host):
+    return _hostvars(host).get('cust', '')
 
 
 def host_os(host):
@@ -126,6 +146,37 @@ def host_system_type(host):
 
 def host_kernel(host):
     return _facts(host).get('ansible_kernel', '')
+
+
+def host_interface_count(host):
+    return len(_facts(host).get('ansible_interfaces', []))
+
+
+def host_comment(host):
+    return _hostvars(host).get('comment', '')
+
+
+def host_external_id(host):
+    return _hostvars(host).get('ext_id', '')
+
+
+def host_gathered_iso8601(host):
+    return _facts(host).get('ansible_date_time', {}).get('iso8601', '')
+
+
+def host_product_name(host):
+    return _facts(host).get('ansible_product_name', '')
+
+
+def host_product_serial(host):
+    return _facts(host).get('ansible_product_serial', '')
+
+
+def host_physdisk_sizes(host):
+    devices = _facts(host).get('ansible_devices', {})
+    if not isinstance(devices, dict):
+        return []
+    return ['{0}: {1}'.format(name, info.get('size', '')) for name, info in sorted(devices.items())]
 
 
 def host_disk_avail(host):

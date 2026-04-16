@@ -7,16 +7,29 @@
 <%! import socket %>
 <%! import getpass %>
 <%! from ansiblecmdb_ng.presenter import (
+        host_all_ipv6 as presenter_host_all_ipv6,
         host_all_ipv4 as presenter_host_all_ipv4,
         host_architecture as presenter_host_architecture,
+        host_comment as presenter_host_comment,
         host_cpu_type as presenter_host_cpu_type,
+        host_customer as presenter_host_customer,
         host_disk_usage_bars as presenter_host_disk_usage_bars,
+        host_dtap as presenter_host_dtap,
+        host_external_id as presenter_host_external_id,
+        host_fqdn as presenter_host_fqdn,
+        host_gathered_iso8601 as presenter_host_gathered_iso8601,
+        host_groups as presenter_host_groups,
+        host_interface_count as presenter_host_interface_count,
         host_main_ip as presenter_host_main_ip,
         host_memory_usage_bar as presenter_host_memory_usage_bar,
         host_os as presenter_host_os,
+        host_physdisk_sizes as presenter_host_physdisk_sizes,
+        host_product_name as presenter_host_product_name,
+        host_product_serial as presenter_host_product_serial,
         host_ram_gib as presenter_host_ram_gib,
         host_swap_usage_bar as presenter_host_swap_usage_bar,
         host_vcpus as presenter_host_vcpus,
+        host_kernel as presenter_host_kernel,
         host_virtualization as presenter_host_virtualization,
     ) %>
 <%! from ansiblecmdb_ng.util import to_bool %>
@@ -556,19 +569,19 @@ def static_asset_data_uri(data_dir, *parts):
 </%def>
 
 <%def name="col_dtap(host, **kwargs)">
-  ${jsonxs(host, 'hostvars.dtap', default='')}
+  ${presenter_host_dtap(host)}
 </%def>
 
 <%def name="col_groups(host, **kwargs)">
-  ${'<br>'.join(jsonxs(host, 'groups', default=''))}
+  ${'<br>'.join(presenter_host_groups(host))}
 </%def>
 
 <%def name="col_cust(host, **kwargs)">
-  ${jsonxs(host, 'hostvars.cust', default='')}
+  ${presenter_host_customer(host)}
 </%def>
 
 <%def name="col_fqdn(host, **kwargs)">
-  ${jsonxs(host, 'ansible_facts.ansible_fqdn', default='')}
+  ${presenter_host_fqdn(host)}
 </%def>
 
 <%def name="col_main_ip(host, **kwargs)">
@@ -580,7 +593,7 @@ def static_asset_data_uri(data_dir, *parts):
 </%def>
 
 <%def name="col_all_ip6(host, **kwargs)">
-  ${'<br>'.join(jsonxs(host, 'ansible_facts.ansible_all_ipv6_addresses', default=[]))}
+  ${'<br>'.join(presenter_host_all_ipv6(host))}
 </%def>
 
 <%def name="col_os(host, **kwargs)">
@@ -588,7 +601,7 @@ def static_asset_data_uri(data_dir, *parts):
 </%def>
 
 <%def name="col_kernel(host, **kwargs)">
-  ${jsonxs(host, 'ansible_facts.ansible_kernel', default='')}
+  ${presenter_host_kernel(host)}
 </%def>
 
 <%def name="col_arch(host, **kwargs)">
@@ -652,36 +665,31 @@ def static_asset_data_uri(data_dir, *parts):
 </%def>
 
 <%def name="col_physdisk_sizes(host, **kwargs)">
-  % try:
-    % for physdisk_name, physdisk_info in jsonxs(host, 'ansible_facts.ansible_devices', default={}).items():
-      ${physdisk_name}: ${jsonxs(physdisk_info, 'size', default='')}<br />
-    % endfor
-  % except AttributeError:
-  % endtry
+  ${'<br />'.join(presenter_host_physdisk_sizes(host))}
 </%def>
 
 <%def name="col_nr_of_ifaces(host, **kwargs)">
-  ${len(jsonxs(host, 'ansible_facts.ansible_interfaces', default=[]))}
+  ${presenter_host_interface_count(host)}
 </%def>
 
 <%def name="col_comment(host, **kwargs)">
-  ${jsonxs(host, 'hostvars.comment', default='')}
+  ${presenter_host_comment(host)}
 </%def>
 
 <%def name="col_ext_id(host, **kwargs)">
-  ${jsonxs(host, 'hostvars.ext_id', default='')}
+  ${presenter_host_external_id(host)}
 </%def>
 
 <%def name="col_gathered(host, **kwargs)">
-  ${jsonxs(host, 'ansible_facts.ansible_date_time.iso8601', default='')}
+  ${presenter_host_gathered_iso8601(host)}
 </%def>
 
 <%def name="col_prodname(host, **kwargs)">
-  ${jsonxs(host, 'ansible_facts.ansible_product_name', default='')}
+  ${presenter_host_product_name(host)}
 </%def>
 
 <%def name="col_prodserial(host, **kwargs)">
-  ${jsonxs(host, 'ansible_facts.ansible_product_serial', default='')}
+  ${presenter_host_product_serial(host)}
 </%def>
 
 ##

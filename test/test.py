@@ -16,12 +16,24 @@ from ansiblecmdb_ng.cli import load_exclude_vars_file, parse_exclude_vars, resol
 from ansiblecmdb_ng.parser import HostsParser
 from ansiblecmdb_ng.presenter import (
     column_values,
+    host_all_ipv6,
+    host_comment,
+    host_customer,
     host_disk_usage_bars,
+    host_dtap,
+    host_external_id,
     host_fqdn,
     host_all_ipv4,
+    host_gathered_iso8601,
+    host_groups,
+    host_interface_count,
+    host_kernel,
     host_os_name,
     host_os_version,
     host_memory_usage_bar,
+    host_physdisk_sizes,
+    host_product_name,
+    host_product_serial,
     host_root_disk_free_gib,
     host_root_disk_total_gib,
     host_system_type,
@@ -412,6 +424,44 @@ class UtilityTestCase(unittest.TestCase):
                     "detail_total": 0,
                 },
             ],
+        )
+
+    def testPresenterProvidesFancySummaryFields(self):
+        host = {
+            "groups": {"prod", "db"},
+            "hostvars": {
+                "dtap": "prod",
+                "cust": "acme",
+                "comment": "primary",
+                "ext_id": "srv-123",
+            },
+            "ansible_facts": {
+                "ansible_all_ipv6_addresses": ["2001:db8::10"],
+                "ansible_kernel": "6.1.0",
+                "ansible_interfaces": ["eth0", "eth1"],
+                "ansible_date_time": {"iso8601": "2026-04-16T12:00:00Z"},
+                "ansible_product_name": "ProLiant",
+                "ansible_product_serial": "ABC123",
+                "ansible_devices": {
+                    "sda": {"size": "100.00 GB"},
+                    "sdb": {"size": "200.00 GB"},
+                },
+            },
+        }
+        self.assertEqual(host_dtap(host), "prod")
+        self.assertEqual(host_groups(host), ["db", "prod"])
+        self.assertEqual(host_customer(host), "acme")
+        self.assertEqual(host_all_ipv6(host), ["2001:db8::10"])
+        self.assertEqual(host_kernel(host), "6.1.0")
+        self.assertEqual(host_interface_count(host), 2)
+        self.assertEqual(host_comment(host), "primary")
+        self.assertEqual(host_external_id(host), "srv-123")
+        self.assertEqual(host_gathered_iso8601(host), "2026-04-16T12:00:00Z")
+        self.assertEqual(host_product_name(host), "ProLiant")
+        self.assertEqual(host_product_serial(host), "ABC123")
+        self.assertEqual(
+            host_physdisk_sizes(host),
+            ["sda: 100.00 GB", "sdb: 200.00 GB"],
         )
 
     def testParseExcludeVarsSupportsCommaSeparatedList(self):

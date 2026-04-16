@@ -83,8 +83,22 @@ For each workset:
 ## Approval Strategy
 
 - Optimize for reusable approvals, not one-off command approvals.
+- The agent must apply this policy at tool-call time, not just describe it in
+  prose.
 - When asking for permission, prefer broad safe prefixes over fully literal
   commands whenever the environment supports them.
+- If a command needs escalation, the agent should request approval for the
+  reusable command family first, for example:
+  - `git add`
+  - `git commit`
+  - `git push`
+  - `python3 -m unittest`
+  - `python3 -m compileall`
+  - `shellcheck`
+  - `yamllint`
+- The agent should avoid escalation requests that bake in exact file lists,
+  exact test names, or one-off argument combinations unless there is no safe
+  broader prefix available.
 - Good examples of reusable prefixes:
   - `git add`
   - `git commit`
@@ -94,6 +108,9 @@ For each workset:
   - `python3 -m compileall`
 - Avoid asking for overly specific prefixes that include exact file lists or
   one-time-only argument combinations unless there is no safe broader option.
+- If the agent notices it is about to request a hyper-specific approval, it
+  should pause and reformulate the request around the broadest safe reusable
+  prefix instead.
 - If the user has already granted standing permission for a command family in
   the repo, treat that as operational intent and keep using that family without
   re-litigating the same approval in conversation.

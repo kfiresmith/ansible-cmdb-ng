@@ -269,6 +269,10 @@ One practical caveat: if you rely on a dynamic inventory script, that script is
 executed by `ansible-cmdb-ng` and may have its own external dependency
 requirements.
 
+Likewise, if you want YAML/JSON inventory support through
+`ansible-inventory --list`, the `ansible-inventory` command needs to be
+available in the environment where you run `ansible-cmdb-ng`.
+
 ## Basic Local Run
 
 Generate some Ansible fact output:

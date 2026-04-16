@@ -39,6 +39,8 @@ direction.
 `ansible-cmdb-ng` reads Ansible fact output and turns it into browsable,
 searchable reports. It can also merge in information from inventory files,
 `host_vars`, `group_vars`, dynamic inventory, and user-defined extensions.
+When `ansible-inventory` is available, explicit YAML/JSON inventory sources are
+also supported through its `--list` output path.
 
 Built-in output formats currently include:
 

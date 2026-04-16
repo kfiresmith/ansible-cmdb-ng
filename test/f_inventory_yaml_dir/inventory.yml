@@ -1,0 +1,8 @@
+all:
+  children:
+    web:
+      hosts:
+        web02.example.com: {}
+    prod:
+      children:
+        web: {}

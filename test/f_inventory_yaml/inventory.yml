@@ -1,0 +1,11 @@
+all:
+  children:
+    web:
+      hosts:
+        web01.example.com:
+          role: web
+    prod:
+      children:
+        web: {}
+      vars:
+        env: prod

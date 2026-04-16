@@ -73,9 +73,14 @@ a single parameter: your hosts file, directory containing your hosts files or
 path to your dynamic inventory script. You may specify multiple inventory
 files by separating them with a comma (do not include spaces!).
 
+If `ansible-inventory` is installed, `ansible-cmdb-ng` also supports explicit
+YAML/JSON inventory sources and inventory directories that contain structured
+inventory files by loading them through `ansible-inventory --list`.
+
 For example:
 
     $ ansible-cmdb-ng -i ./hosts out/ > overview.html
+    $ ansible-cmdb-ng -i ./inventory.yml out/ > overview.html
 
 If `host_vars` and `group_vars` directories exist at that location, they will
 be included automatically.

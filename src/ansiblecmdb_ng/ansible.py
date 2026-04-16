@@ -6,6 +6,8 @@ import codecs
 import logging
 import fnmatch
 import copy
+import shutil
+import tempfile
 from . import ihateyaml
 import ansiblecmdb_ng.util as util
 import ansiblecmdb_ng.parser as parser
@@ -50,6 +52,7 @@ class Ansible(object):
         self.exclude_vars = exclude_vars or []
         self.hosts = {}
         self.log = logging.getLogger(__name__)
+        self._ansible_inventory_loaded_paths = set()
 
         # Process facts gathered by Ansible's setup module of fact caching.
         for fact_dir in self.fact_dirs:
@@ -108,7 +111,7 @@ class Ansible(object):
             pruned[key] = copy.deepcopy(value)
         return pruned
 
-    def _handle_inventory(self, inventory_path):
+    def _handle_inventory(self, inventory_path, discovered_from_dir=False):
         """
         Scan inventory. As Ansible is a big mess without any kind of
         preconceived notion of design, there are several (and I use that word
@@ -126,6 +129,10 @@ class Ansible(object):
             self.log.debug("{} is a executable. Handle as dynamic inventory script".format(inventory_path))
             self._parse_dyn_inventory(inventory_path)
         elif os.path.isfile(inventory_path):
+            if (not discovered_from_dir and
+                    self._is_ansible_inventory_source(inventory_path) and
+                    self._parse_ansible_inventory(inventory_path)):
+                return
             # Static inventory hosts file
             self.log.debug("{} is a file. Handle as static inventory file".format(inventory_path))
             self._parse_hosts_inventory(inventory_path)
@@ -137,15 +144,75 @@ class Ansible(object):
             if any(os.path.basename(inventory_path) == name for name in ['.git', 'group_vars', 'host_vars']):
                 return
 
+            if (not discovered_from_dir and
+                    self._contains_ansible_inventory_source(inventory_path) and
+                    self._parse_ansible_inventory(inventory_path)):
+                return
+
             # Scan directory
             for fname in sorted(os.listdir(inventory_path)):
                 # Skip files that end with certain extensions or characters
                 if any(fname.endswith(ext) for ext in ["~", ".orig", ".bak", ".ini", ".cfg", ".retry", ".pyc", ".pyo", ".gitignore"]):
                     continue
 
-                self._handle_inventory(os.path.join(inventory_path, fname))
+                self._handle_inventory(os.path.join(inventory_path, fname), discovered_from_dir=True)
         else:
             raise IOError("Invalid inventory file / dir: '{0}'".format(inventory_path))
+
+    def _is_ansible_inventory_source(self, inventory_path):
+        return os.path.splitext(inventory_path)[1].lower() in ('.yml', '.yaml', '.json')
+
+    def _contains_ansible_inventory_source(self, inventory_path):
+        for fname in sorted(os.listdir(inventory_path)):
+            full_path = os.path.join(inventory_path, fname)
+            if os.path.isdir(full_path):
+                continue
+            if self._is_ansible_inventory_source(full_path):
+                return True
+        return False
+
+    def _ansible_inventory_env(self):
+        ansible_home = os.path.join(tempfile.gettempdir(), 'ansible-cmdb-ng-ansible-home')
+        local_tmp = os.path.join(ansible_home, 'tmp')
+        os.makedirs(local_tmp, exist_ok=True)
+
+        env = os.environ.copy()
+        env.setdefault('ANSIBLE_HOME', ansible_home)
+        env.setdefault('ANSIBLE_LOCAL_TEMP', local_tmp)
+        env.setdefault('ANSIBLE_REMOTE_TEMP', local_tmp)
+        return env
+
+    def _parse_ansible_inventory(self, inventory_path):
+        ansible_inventory = shutil.which('ansible-inventory')
+        if ansible_inventory is None:
+            return False
+
+        self.log.debug("Reading inventory %s via ansible-inventory", inventory_path)
+        proc = subprocess.Popen(
+            [ansible_inventory, '-i', inventory_path, '--list'],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            close_fds=True,
+            env=self._ansible_inventory_env(),
+        )
+        stdout, stderr = proc.communicate()
+        if proc.returncode != 0:
+            self.log.warning(
+                "ansible-inventory could not parse '%s' (exit %s): %s",
+                inventory_path,
+                proc.returncode,
+                util.ensure_text(stderr).strip(),
+            )
+            return False
+
+        for line in util.ensure_text(stderr).splitlines():
+            self.log.debug("ansible-inventory stderr: %s", line)
+
+        dyninv_parser = parser.DynInvParser(stdout.decode('utf8'))
+        for hostname, key_values in dyninv_parser.hosts.items():
+            self.update_host(hostname, key_values)
+        self._ansible_inventory_loaded_paths.add(os.path.abspath(inventory_path))
+        return True
 
     def _parse_hosts_inventory(self, inventory_path):
         """
@@ -180,6 +247,9 @@ class Ansible(object):
         """
         # inventory_path could point to a `hosts` file, or to a dir. So we
         # construct the location to the `host_vars` differently.
+        if os.path.abspath(inventory_path) in self._ansible_inventory_loaded_paths:
+            self.log.debug("Skipping host vars parse for %s because ansible-inventory already loaded it", inventory_path)
+            return
         if os.path.isdir(inventory_path):
             path = os.path.join(inventory_path, 'host_vars')
         else:
@@ -250,6 +320,9 @@ class Ansible(object):
         """
         # inventory_path could point to a `hosts` file, or to a dir. So we
         # construct the location to the `group_vars` differently.
+        if os.path.abspath(inventory_path) in self._ansible_inventory_loaded_paths:
+            self.log.debug("Skipping group vars parse for %s because ansible-inventory already loaded it", inventory_path)
+            return
         if os.path.isdir(inventory_path):
             path = os.path.join(inventory_path, 'group_vars')
         else:

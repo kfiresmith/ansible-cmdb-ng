@@ -244,16 +244,25 @@ Audit status:
   depending entirely on their shebang
 - `DynInvParser` now resolves `children` groups
 - `test/test.py` covers child-group propagation into parent group `atlanta`
+- explicit YAML/JSON inventory files can now be loaded through
+  `ansible-inventory --list` when `ansible-inventory` is installed
+- inventory directories that contain structured inventory sources can now be
+  loaded through `ansible-inventory` as a single source, which avoids
+  double-merging `host_vars` / `group_vars`
+- `test/test.py` covers both explicit YAML inventory files and directory-based
+  YAML inventory with host/group vars
 
 What is still incomplete:
 
-- inventory handling still centers on executable scripts
+- inventory handling still falls back to executable scripts or legacy parsing
+  when `ansible-inventory` is unavailable
 - there is still no Ansible Python API integration
-- YAML inventory and constructed inventory support remain open roadmap items
+- broader constructed-inventory compatibility still needs more real-world
+  validation
 
 Recommendation:
 
-- treat `#154`, `#224`, and PR `#215` as still relevant for future work
+- treat `#224` and PR `#215` as still relevant for future work
 
 ### P1: Harden rendering and template behavior
 
@@ -413,7 +422,8 @@ Result:
 - `#240` Fix wrapper python lookup
   - less important now, but still relevant if the repo wrapper remains
 - `#204` YAML inventory via `ansible-inventory`
-  - still useful design input if YAML inventory support moves forward
+  - now partly reflected locally; still useful for follow-up comparison and
+    broader edge-case coverage
 
 ### PRs I would still defer or treat as optional feature work
 
@@ -432,10 +442,10 @@ Result:
 - `#202` non-portable local asset references
 - `#251` packaging 23.0 / invalid version
 - `#261` missing modules / broken install assumptions in containers
+- `#154` YAML inventory support
 
 ### Issues that still belong on the modernization list
 
-- `#154` YAML inventory support
 - `#224` constructed inventory support
 - `#257` ESX facts rendering robustness
 - `#190` wrapper script broken in symlinked/venv installs

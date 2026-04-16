@@ -95,7 +95,17 @@ class HostDataset:
 
 
 @dataclass(frozen=True)
+class NormalizedInventoryMetadata:
+    host_count: int
+    hosts_with_provenance: int
+    total_provenance_events: int
+    interface_count: int
+    mount_count: int
+
+
+@dataclass(frozen=True)
 class NormalizedInventory:
+    metadata: NormalizedInventoryMetadata
     hosts: tuple
 
     @property
@@ -238,15 +248,28 @@ def normalize_host_dataset(host, provenance=()):
     )
 
 
+def _inventory_metadata(host_datasets):
+    host_datasets = tuple(host_datasets)
+    return NormalizedInventoryMetadata(
+        host_count=len(host_datasets),
+        hosts_with_provenance=sum(1 for host in host_datasets if host.provenance),
+        total_provenance_events=sum(len(host.provenance) for host in host_datasets),
+        interface_count=sum(len(host.interfaces) for host in host_datasets),
+        mount_count=sum(len(host.mounts) for host in host_datasets),
+    )
+
+
 def normalize_inventory(hosts, merge_trace=None):
-    return NormalizedInventory(
-        hosts=tuple(
-            normalize_host_dataset(
-                host,
-                provenance=normalize_host_provenance(hostname, merge_trace),
-            )
-            for hostname, host in sorted(hosts.items())
+    host_datasets = tuple(
+        normalize_host_dataset(
+            host,
+            provenance=normalize_host_provenance(hostname, merge_trace),
         )
+        for hostname, host in sorted(hosts.items())
+    )
+    return NormalizedInventory(
+        metadata=_inventory_metadata(host_datasets),
+        hosts=host_datasets,
     )
 
 

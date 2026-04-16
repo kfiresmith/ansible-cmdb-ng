@@ -794,6 +794,10 @@ Audit status:
   - merged hostvar key lists when applicable
 - `normalize_inventory(hosts)` now provides one explicit normalized dataset API
   that downstream sinks can consume instead of calling separate list helpers
+- the top-level normalized inventory object now also carries summary metadata
+  for host counts, provenance coverage, interface counts, and mount counts so
+  downstream PostgreSQL/Django code can reason about the dataset without
+  re-counting raw host structures
 - the CLI render path now passes collector merge traces into template params so
   downstream sinks can opt into provenance-aware normalization without changing
   the raw host payload shape
@@ -804,6 +808,7 @@ Audit status:
   - normalized dataset values for groups, interfaces, addresses, and mounts
   - normalized provenance records carried in host datasets
   - the top-level normalized inventory boundary and ordering behavior
+  - normalized inventory metadata summaries
   - deterministic ordering of normalized host summary output
   - deterministic ordering of normalized host dataset output
   - the existing SQL-render regression path on top of the normalized records

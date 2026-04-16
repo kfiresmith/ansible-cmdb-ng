@@ -25,6 +25,7 @@ from ansiblecmdb_ng.normalized import (
     HostProvenanceRecord,
     HostSummaryRecord,
     NormalizedInventory,
+    NormalizedInventoryMetadata,
     normalize_inventory,
     normalize_host_dataset,
     normalize_host_summary,
@@ -988,6 +989,13 @@ class UtilityTestCase(unittest.TestCase):
         self.assertEqual(
             normalize_inventory(hosts),
             NormalizedInventory(
+                metadata=NormalizedInventoryMetadata(
+                    host_count=2,
+                    hosts_with_provenance=0,
+                    total_provenance_events=0,
+                    interface_count=0,
+                    mount_count=0,
+                ),
                 hosts=(
                     HostDataset(
                         summary=HostSummaryRecord(
@@ -1069,6 +1077,13 @@ class UtilityTestCase(unittest.TestCase):
         self.assertEqual(
             normalize_inventory(hosts, merge_trace=merge_trace),
             NormalizedInventory(
+                metadata=NormalizedInventoryMetadata(
+                    host_count=1,
+                    hosts_with_provenance=1,
+                    total_provenance_events=2,
+                    interface_count=0,
+                    mount_count=0,
+                ),
                 hosts=(
                     HostDataset(
                         summary=HostSummaryRecord(
@@ -1110,6 +1125,42 @@ class UtilityTestCase(unittest.TestCase):
                         ),
                     ),
                 ),
+            ),
+        )
+
+    def testNormalizeInventoryMetadataSummarizesDatasets(self):
+        hosts = {
+            "infra.local": {
+                "name": "infra.local",
+                "groups": {"infra"},
+                "ansible_facts": {
+                    "ansible_interfaces": ["eth0", "eth1"],
+                    "ansible_eth0": {"ipv4": {"address": "10.0.0.10"}},
+                    "ansible_eth1": {"ipv4": {"address": "10.0.1.10"}},
+                    "ansible_mounts": [
+                        {"mount": "/", "size_total": 1073741824, "size_available": 536870912},
+                        {"mount": "/data", "size_total": 2147483648, "size_available": 1073741824},
+                    ],
+                },
+            },
+            "app.local": {
+                "name": "app.local",
+                "ansible_facts": {},
+            },
+        }
+        merge_trace = {
+            "infra.local": [
+                {"source": "facts:/tmp/infra.local", "context": "facts", "overwrite": True, "keys": ["ansible_facts"]}
+            ]
+        }
+        self.assertEqual(
+            normalize_inventory(hosts, merge_trace=merge_trace).metadata,
+            NormalizedInventoryMetadata(
+                host_count=2,
+                hosts_with_provenance=1,
+                total_provenance_events=1,
+                interface_count=2,
+                mount_count=2,
             ),
         )
 

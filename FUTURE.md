@@ -588,6 +588,10 @@ Audit status:
 - the overview table scroll handling now lives on the generated DataTables
   wrapper instead of the outer card shell, so wide split-output reports keep a
   visible horizontal scrollbar while still preserving the frozen hostname column
+- the split overview now treats the search box, visible-entry tally, top
+  horizontal scrollbar, and column headers as one sticky stack, which prevents
+  overlap with table rows and keeps wide-table navigation usable while
+  scrolling vertically
 - the split HTML overview now also exposes a synced top horizontal scrollbar
   and a sticky header row, so wide tables remain navigable without scrolling to
   the bottom of long host lists first

@@ -402,17 +402,20 @@ def static_asset_text(data_dir, *parts):
         border-radius: 20px;
         box-shadow: var(--shadow-soft);
         max-width: 100%;
+        overflow: hidden;
+      }
+
+      #host_overview_shell #host_overview_tbl_wrapper {
+        min-width: 100%;
+        max-width: 100%;
         overflow-x: auto;
         overflow-y: hidden;
         -webkit-overflow-scrolling: touch;
       }
 
-      #host_overview_shell #host_overview_tbl_wrapper {
-        min-width: 100%;
-      }
-
       #host_overview table {
-        width: 100%;
+        width: max-content;
+        min-width: 100%;
         clear: both;
       }
 

@@ -582,6 +582,9 @@ Audit status:
   easier to read
 - the sticky hostname column now uses slightly larger, bolder typography so it
   reads more clearly as the key identifying field while scanning wide tables
+- the overview table scroll handling now lives on the generated DataTables
+  wrapper instead of the outer card shell, so wide split-output reports keep a
+  visible horizontal scrollbar while still preserving the frozen hostname column
 - the overview table no longer depends on the old sort-arrow image assets for
   its sort and filter affordances; those cues now come from CSS-native glyphs
 - `test/test.py` now checks for the WHOI palette variables, approved font stack,

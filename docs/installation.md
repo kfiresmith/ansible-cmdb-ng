@@ -226,8 +226,9 @@ artifacts instead of timestamps, for example:
 
 Each run removes older wheel and `.deb` artifacts for the selected build mode
 before writing the new ones, so `dist/` stays uncluttered. A hidden
-`dist/.build-release-revision` counter keeps the short revision sequence moving
-forward across rebuilds. You can override it explicitly with
+repo-tracked `.build-release-revision` counter keeps the short revision
+sequence moving forward across rebuilds and fresh checkouts. You can override
+it explicitly with
 `ANSIBLE_CMDB_NG_BUILD_REVISION`, for example:
 
     ANSIBLE_CMDB_NG_BUILD_REVISION=7 ./scripts/build-release.sh

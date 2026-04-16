@@ -7,7 +7,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 ROOT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 DIST_DIR="$ROOT_DIR/dist"
 BUILD_DIR="$ROOT_DIR/build/release"
-REVISION_FILE="$DIST_DIR/.build-release-revision"
+REVISION_FILE="$ROOT_DIR/.build-release-revision"
 
 MODE="${1:-all}"
 

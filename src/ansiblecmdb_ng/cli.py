@@ -400,3 +400,7 @@ def main(argv=None):
         data_dir,
         exclude_vars=exclude_vars,
     )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

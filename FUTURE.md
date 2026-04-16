@@ -8,8 +8,9 @@ Audit update on 2026-04-16:
   undone
 - several P0/P1 items are already implemented in this checkout and should be
   treated as completed, not future work
-- the remaining work is now concentrated in packaging cleanup, deeper template
-  normalization, and the longer-term Django/database architecture
+- the remaining work is now concentrated in merge hardening, inventory
+  evolution, deeper template normalization, and the longer-term
+  Django/database architecture
 
 Completed in this checkout:
 
@@ -21,16 +22,15 @@ Completed in this checkout:
 - make single-file `html_fancy local_js=1` output portable by inlining assets
 - split CLI handling into `ansiblecmdb_ng.cli`
 - remove dead Python-2-only vendored modules so `compileall` passes
+- finish the Phase 1 packaging and test-workflow baseline
+- clean up the docs and release workflow around the maintained scripts
 
 Partially completed in this checkout:
 
-- packaging and installation modernization
-- test harness modernization
 - deep merge hardening
 - dynamic inventory support
 - partial-fact rendering robustness
 - template logic reduction
-- docs and release workflow cleanup
 
 ## Scope
 
@@ -52,9 +52,12 @@ Concrete local checks run:
 
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 20 tests pass
+- `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 23 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
+- `./test/test.sh all` -> passes
+- `./scripts/build-release.sh wheel` -> passes
 
 ## Executive Summary
 
@@ -65,18 +68,17 @@ the current unit test suite passes on Python 3.12.
 
 The biggest maintainability problems are:
 
-1. Packaging is improved but still partly tied to legacy version and wrapper assumptions.
-2. Vendored dependencies still increase maintenance burden even after the Python-2-only dead code cleanup.
-3. Dynamic inventory support is better, but still centers on legacy script execution rather than a modern inventory API.
-4. The rendering layer still embeds a lot of normalization and business logic in Mako templates.
-5. The test suite is now runnable, but still small and still repo-layout-centric.
-6. The codebase still mixes data acquisition, merge semantics, and presentation too tightly for an easy Django transition.
+1. Vendored dependencies still increase maintenance burden even after the Python-2-only dead code cleanup.
+2. Dynamic inventory support is better, but still centers on legacy script execution rather than a modern inventory API.
+3. The rendering layer still embeds a lot of normalization and business logic in Mako templates.
+4. Merge behavior is safer than before, but still implicit rather than modeled.
+5. The codebase still mixes data acquisition, merge semantics, and presentation too tightly for an easy Django transition.
 
 My recommendation is to treat this as a staged modernization:
 
-1. Finish the partly completed packaging, test-workflow, and docs cleanup.
-2. Harden the remaining parser, merge, and rendering edge cases.
-3. Introduce a structured internal data model that can feed both static templates and a future Django app.
+1. Harden the remaining parser, merge, and rendering edge cases.
+2. Introduce a structured internal data model that can feed both static templates and a future Django app.
+3. Use that normalized model as the basis for the PostgreSQL and Django path.
 
 ## Priority Plan
 
@@ -103,7 +105,7 @@ Follow-up:
 
 - add CI coverage for Python 3.12 and 3.13 when CI is introduced
 
-#### 2. Modernize packaging and installation [Partially completed]
+#### 2. Modernize packaging and installation [Completed]
 
 Audit status:
 
@@ -111,30 +113,37 @@ Audit status:
 - `setup.py` now uses `setuptools`, package data, and `console_scripts`
 - docs now describe editable installs, wheel builds, and clean install testing
 - the installed CLI identity is now `ansible-cmdb-ng`
+- `src/ansiblecmdb_ng/version.py` now exposes explicit source/build version
+  helpers so packaging and release scripts do not accidentally read installed
+  package metadata
+- `setup.py` now uses those shared version helpers instead of duplicating the
+  normalization logic
+- `scripts/build-release.sh` now builds from the checkout version and writes a
+  Debian launcher script instead of symlinking the repo-local wrapper
+- direct-checkout docs now prefer `python3 -m ansiblecmdb_ng.cli`
+- `./scripts/build-release.sh wheel` passes locally
 
-What is still not fully modernized:
+Result:
 
-- versioning still ultimately comes from `src/ansiblecmdb_ng/data/VERSION`
-- the repo-local wrapper `src/ansible-cmdb-ng` still exists
-- some workflows still assume that wrapper or direct checkout execution
-- container/install edge cases from `#251` and `#261` are improved but not fully retired as concerns
+- the remaining packaging work is now follow-up refinement rather than a Phase 1
+  blocker
+- `#191`, `#251`, `#255`, and `#261` should be treated as substantially
+  addressed in this checkout's baseline workflow
 
-Recommendation:
-
-- treat packaging as follow-up cleanup, not greenfield work
-- keep `#191` and `#255` as useful references for any remaining cleanup
-- if the repo wrapper stays, keep it explicitly secondary to the installed
-  console script
-
-#### 3. Rebuild the test harness so it works on supported Python [Partially completed]
+#### 3. Rebuild the test harness so it works on supported Python [Completed]
 
 Audit status:
 
 - `test/test.py` no longer imports `imp`
-- `test/test.sh` now uses `python3`
+- `test/test.py` no longer mutates `sys.path`
+- `test/test.sh` now provides `all`, `unit`, `compileall`, and `install` modes
+- `./test/test.sh` now runs the unit suite, `compileall`, and the editable plus
+  wheel install smoke tests as one standard verification flow
 - `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` passes
 - `./scripts/verify-install.sh` now exercises both editable and wheel installs
   in temporary virtual environments
+- `.github/workflows/ci.yml` now runs unit tests and `compileall` across Python
+  3.8 through 3.13, plus packaging smoke tests on Python 3.12
 - regression coverage exists for:
   - `--limit` parsing
   - comment handling in `:vars`
@@ -142,13 +151,13 @@ Audit status:
   - exclude-vars loading
   - split-template `output_dir`
   - deep-update incompatible list overwrite
+- broader render regression coverage for sparse facts in `markdown`,
+  `html_fancy`, and `sql`
 
-What is still missing:
+Result:
 
-- tests still mutate `sys.path`
-- there is still no CI matrix
-- installed-package tests are not yet part of the normal workflow
-- there is still no broader render regression coverage for partial facts
+- the supported-Python test workflow is restored and now has an explicit local
+  and CI entry point
 
 ### P1: Fix correctness bugs in parsing and merging
 
@@ -248,12 +257,16 @@ Audit status:
   uses `net.get('network', '')`
 - that should remove the concrete `KeyError: 'network'` path that was cited for
   issue `#257`
+- `sql.tpl` now tolerates mount entries that omit `mount` or `size_available`
+- `test/test.py` now exercises sparse-fact rendering across `markdown`,
+  `html_fancy`, and `sql`
 
 What is still incomplete:
 
 - templates still do a lot of direct raw-fact access
 - there is still no normalization layer between collection and presentation
-- broader render regression coverage for sparse facts is still thin
+- sparse-fact coverage is better, but still not comprehensive across every
+  template
 
 Recommendation:
 
@@ -343,7 +356,7 @@ Result:
 - the Python-2 compatibility cleanup should no longer be treated as pending
   local work
 
-#### 15. Clean up docs and release workflow [Partially completed]
+#### 15. Clean up docs and release workflow [Completed]
 
 Audit status:
 
@@ -354,13 +367,14 @@ Audit status:
   - the `verify-install.sh` packaging smoke-test helper
   - the `build-release.sh` helper
 - the major `sudo pip install` / `setup.py publish` style guidance is gone
+- development docs now point to `./test/test.sh` as the standard local
+  verification flow
+- direct-checkout examples now use `python3 -m ansiblecmdb_ng.cli`
 
-What is still incomplete:
+Result:
 
-- `build.sla` is still documented as a legacy helper
-- there are still some direct-checkout examples that assume `PYTHONPATH`
-  manipulation
-- the release workflow is cleaner, but not yet minimal
+- the maintained docs and release path now point at the current packaging and
+  verification workflow rather than the legacy helpers
 
 ## GitHub Backlog Triage
 
@@ -402,11 +416,11 @@ What is still incomplete:
 - `#250` split-template output-dir handling
 - `#230` exclude-vars implementation path
 - `#202` non-portable local asset references
+- `#251` packaging 23.0 / invalid version
+- `#261` missing modules / broken install assumptions in containers
 
 ### Issues that still belong on the modernization list
 
-- `#251` packaging 23.0 / invalid version
-- `#261` missing modules / broken install assumptions in containers
 - `#154` YAML inventory support
 - `#224` constructed inventory support
 - `#257` ESX facts rendering robustness
@@ -1033,11 +1047,11 @@ tool at every stage.
 
 ## Suggested Execution Order
 
-### Phase 1: platform baseline
+### Phase 1: platform baseline [Completed]
 
-- finish packaging cleanup using `#191` and `#255` as references
-- tighten the test workflow around installed/editable-package execution
-- add CI coverage for current supported Python versions
+- packaging and release scripts now share explicit source/build version helpers
+- `./test/test.sh` is now the standard local verification flow
+- CI coverage now exists for Python 3.8 through 3.13 plus packaging smoke tests
 
 ### Phase 2: correctness
 

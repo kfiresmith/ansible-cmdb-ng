@@ -1,5 +1,4 @@
 import os
-import sys
 import tempfile
 import unittest
 import logging
@@ -8,14 +7,13 @@ from pathlib import Path
 
 TEST_DIR = Path(__file__).resolve().parent
 ROOT_DIR = TEST_DIR.parent
-sys.path.insert(0, str(ROOT_DIR / "lib"))
-sys.path.insert(0, str(ROOT_DIR / "src"))
 
 import ansiblecmdb_ng
 from ansiblecmdb_ng.cli import load_exclude_vars_file, parse_exclude_vars, resolve_exclude_vars
 from ansiblecmdb_ng.parser import HostsParser
 from ansiblecmdb_ng.render import Render
 from ansiblecmdb_ng.util import deepupdate
+from ansiblecmdb_ng.version import get_build_version, get_source_version
 
 
 def fixture(*parts):
@@ -189,6 +187,15 @@ class UtilityTestCase(unittest.TestCase):
             ["ansible_*", "dtap", "comment"],
         )
 
+    def testSourceVersionNormalizesMaster(self):
+        self.assertEqual(get_source_version(), "0.dev0+master")
+
+    def testBuildVersionPrefersEnvironmentOverride(self):
+        self.assertEqual(
+            get_build_version({"ANSIBLE_CMDB_NG_BUILD_VERSION": "1.2.3"}),
+            "1.2.3",
+        )
+
 
 class RenderTestCase(unittest.TestCase):
     def testHtmlFancyLocalJsInlinesAssets(self):
@@ -238,6 +245,57 @@ class RenderTestCase(unittest.TestCase):
             self.assertIsNone(output)
             self.assertTrue(Path(tmpdir, "overview.md").exists())
             self.assertTrue(Path(tmpdir, "example.local.md").exists())
+
+    def testSparseFactsTemplatesRenderWithoutErrors(self):
+        tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]
+        hosts = {
+            "partial.local": {
+                "name": "partial.local",
+                "hostvars": {},
+                "groups": {"test"},
+                "ansible_facts": {
+                    "ansible_hostname": "partial",
+                    "ansible_interfaces": ["eth0"],
+                    "ansible_eth0": {
+                        "ipv4": {"address": "10.0.0.10"},
+                        "ipv4_secondaries": [{"address": "10.0.0.11"}],
+                    },
+                    "ansible_mounts": [{"size_available": 2 * 1048576000}],
+                },
+            },
+            "missingfacts.local": {
+                "name": "missingfacts.local",
+                "hostvars": {},
+                "groups": set(),
+            },
+        }
+        params = {
+            "version": "test",
+            "data_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "lib_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "log": logging.getLogger(__name__),
+            "local_js": "0",
+            "columns": [],
+            "exclude_columns": [],
+            "cust_cols": [],
+        }
+
+        markdown_output = Render("markdown", tpl_dir).render(hosts, params)
+        if isinstance(markdown_output, bytes):
+            markdown_output = markdown_output.decode("utf8")
+        self.assertIn("missingfacts.local", markdown_output)
+        self.assertIn("No information collected", markdown_output)
+
+        html_output = Render("html_fancy", tpl_dir).render(hosts, params)
+        if isinstance(html_output, bytes):
+            html_output = html_output.decode("utf8")
+        self.assertIn("partial.local", html_output)
+        self.assertIn("missingfacts.local", html_output)
+
+        sql_output = Render("sql", tpl_dir).render(hosts, params)
+        if isinstance(sql_output, bytes):
+            sql_output = sql_output.decode("utf8")
+        self.assertIn("partial.local", sql_output)
 
 
 if __name__ == "__main__":

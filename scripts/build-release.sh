@@ -22,8 +22,8 @@ esac
 PY_VERSION=$(
     cd "$ROOT_DIR"
     PYTHONPATH=src python3 - <<'PY'
-from ansiblecmdb_ng.version import get_version
-print(get_version())
+from ansiblecmdb_ng.version import get_source_version
+print(get_source_version())
 PY
 )
 
@@ -92,7 +92,11 @@ build_deb() {
     gzip -9 "$DEB_ROOT/usr/share/doc/$PROG/changelog"
     gzip -9 "$DEB_ROOT/usr/share/man/man1/ansible-cmdb-ng.1"
 
-    ln -s "../lib/$PROG/ansible-cmdb-ng" "$DEB_ROOT/usr/bin/ansible-cmdb-ng"
+    cat > "$DEB_ROOT/usr/bin/ansible-cmdb-ng" <<EOF
+#!/bin/sh
+PYTHONPATH="/usr/lib/$PROG\${PYTHONPATH:+:\$PYTHONPATH}" exec python3 "/usr/lib/$PROG/ansible-cmdb-ng.py" "\$@"
+EOF
+    chmod 0755 "$DEB_ROOT/usr/bin/ansible-cmdb-ng"
 
     fakeroot dpkg-deb --build "$DEB_ROOT" "$DIST_DIR/${PROG}_${DEB_VERSION}_all.deb" >/dev/null
 }

@@ -16,7 +16,7 @@ overview page:
     Packaged installs expose `ansible-cmdb-ng` as a normal console command.
     When working from a Git checkout, you can run the same CLI directly with:
 
-        PYTHONPATH=src python3 src/ansible-cmdb-ng.py out/
+        PYTHONPATH=src python3 -m ansiblecmdb_ng.cli out/
 
 By default, the `html_fancy` template is used, which generates output
 containing an overview of all your hosts, with a section of detailed

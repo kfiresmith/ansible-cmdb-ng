@@ -62,7 +62,7 @@ from jsonxs import jsonxs
 %></%def>
 <%def name="col_disk_total(host)"><%
   for i in jsonxs(host, 'ansible_facts.ansible_mounts', default=[]):
-    if i["mount"] == '/':
+    if i.get("mount") == '/':
       return round(i.get('size_total', 0) / 1073741824.0, 1)
     endif
   endfor
@@ -70,9 +70,9 @@ from jsonxs import jsonxs
 %></%def>
 <%def name="col_disk_free(host)"><%
   for i in jsonxs(host, 'ansible_facts.ansible_mounts', default=[]):
-    if i["mount"] == '/':
+    if i.get("mount") == '/':
       try:
-        return round(i["size_available"] / 1073741824.0, 1)
+        return round(i.get("size_available", 0) / 1073741824.0, 1)
       except:
         return 0
       endtry

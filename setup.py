@@ -1,30 +1,23 @@
 #!/usr/bin/env python3
 
 import os
+import runpy
 from pathlib import Path
 
 from setuptools import find_packages, setup
 
 
 ROOT = Path(__file__).resolve().parent
+VERSION_MODULE = runpy.run_path(str(ROOT / "src" / "ansiblecmdb_ng" / "version.py"))
 
 
 def read_text(path):
     return (ROOT / path).read_text(encoding="utf8")
 
 
-def normalize_version(version):
-    if version == "MASTER":
-        return "0.dev0+master"
-    return version
-
-
 setup(
     name="ansible-cmdb-ng",
-    version=normalize_version(
-        os.environ.get("ANSIBLE_CMDB_NG_BUILD_VERSION")
-        or read_text("src/ansiblecmdb_ng/data/VERSION").strip()
-    ),
+    version=VERSION_MODULE["get_build_version"](os.environ),
     license="GPLv3",
     description="Generate CMDB-style reports from Ansible fact gathering output",
     long_description=read_text("README.md"),

@@ -48,7 +48,7 @@ If you want to run ansible-cmdb-ng directly from the Git repo:
 
     $ cd ansible-cmdb-ng
     $ export PYTHONPATH=src
-    $ python3 src/ansible-cmdb-ng.py --help
+    $ python3 -m ansiblecmdb_ng.cli --help
 
 For an editable install instead:
 
@@ -66,35 +66,20 @@ Build a wheel from the current checkout:
 
     $ python3 -m pip wheel --no-deps --no-build-isolation . -w dist/
 
-ansible-cmdb-ng still ships a `build.sla` helper script for a few legacy local
-workflows. If you want to use it, you can source it directly:
+For Debian and wheel release artifacts, use the maintained helper:
 
-    $ . build.sla && test
-
-## Build targets
-
-The following build targets are available:
-
-- `test`: Run tests
-- `example`: Generate example cmdb
-- `doc`: Generate documentation
-- `clean`: Remove build artifacts and other trash
-- `release_src`: Create release package (source tar.gz)
-- `release_deb`: Create release package (debian / ubuntu)
-- `release_wheel`: Create release package (wheel)
-- `release`: Create release packages
-- `install`: Install ansible-cmdb-ng
-- `uninstall`: Uninstall ansible-cmdb-ng
-
-## Build packages and source-ball
-
-The repository still contains legacy release helpers for source archives and
-distribution packages, but day-to-day development should use the standard wheel
-build shown above.
+    $ ./scripts/build-release.sh
 
 # Testing
 
-Run the test suite from the repository root:
+Run the standard verification flow from the repository root:
+
+    $ ./test/test.sh
+
+That runs the unit suite, `compileall`, and the editable plus wheel install
+smoke tests.
+
+If you only want the unit suite:
 
     $ PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'
 
@@ -107,9 +92,9 @@ environments and renders reports from the bundled example facts.
 
 Generate a few smoke-test outputs from the example data:
 
-    $ PYTHONPATH=src python3 src/ansible-cmdb-ng.py example/out > ~/cmdb.html
-    $ PYTHONPATH=src python3 src/ansible-cmdb-ng.py -i example/hosts example/out > ~/cmdb.html
-    $ PYTHONPATH=src python3 src/ansible-cmdb-ng.py -t html_fancy_split -p output_dir=/tmp/cmdb,local_js=1 -i example/hosts example/out
+    $ PYTHONPATH=src python3 -m ansiblecmdb_ng.cli example/out > ~/cmdb.html
+    $ PYTHONPATH=src python3 -m ansiblecmdb_ng.cli -i example/hosts example/out > ~/cmdb.html
+    $ PYTHONPATH=src python3 -m ansiblecmdb_ng.cli -t html_fancy_split -p output_dir=/tmp/cmdb,local_js=1 -i example/hosts example/out
 
 
 # License

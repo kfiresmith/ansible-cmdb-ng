@@ -76,7 +76,7 @@ in the repository.
 If you do not want to install the package, you can run the CLI directly from
 the repository:
 
-    PYTHONPATH=src python3 src/ansible-cmdb-ng.py --help
+    PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help
 
 This is also the simplest way to smoke-test local changes without touching a
 virtual environment.
@@ -282,19 +282,26 @@ Then render a report:
 
 Or, from the checkout without installing:
 
-    PYTHONPATH=src python3 src/ansible-cmdb-ng.py out/ > overview.html
+    PYTHONPATH=src python3 -m ansiblecmdb_ng.cli out/ > overview.html
 
 ## Useful Local Verification Commands
 
-Run the test suite:
+Run the standard local verification flow:
+
+    ./test/test.sh
+
+That script runs the unit suite, `compileall`, and the editable plus wheel
+install smoke tests.
+
+If you only want the unit suite:
 
     PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'
 
 Render against example data:
 
-    PYTHONPATH=src python3 src/ansible-cmdb-ng.py example/out > /tmp/cmdb.html
-    PYTHONPATH=src python3 src/ansible-cmdb-ng.py -i example/hosts example/out > /tmp/cmdb.html
-    PYTHONPATH=src python3 src/ansible-cmdb-ng.py -t html_fancy_split -p output_dir=/tmp/cmdb,local_js=1 -i example/hosts example/out
+    PYTHONPATH=src python3 -m ansiblecmdb_ng.cli example/out > /tmp/cmdb.html
+    PYTHONPATH=src python3 -m ansiblecmdb_ng.cli -i example/hosts example/out > /tmp/cmdb.html
+    PYTHONPATH=src python3 -m ansiblecmdb_ng.cli -t html_fancy_split -p output_dir=/tmp/cmdb,local_js=1 -i example/hosts example/out
 
 ## Legacy Helpers
 

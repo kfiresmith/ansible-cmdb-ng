@@ -218,6 +218,18 @@ Typical outputs look like:
 - `ansible_cmdb_ng-<version>-py3-none-any.whl`
 - `ansible-cmdb-ng_<deb-version>_all.deb`
 
+The release helper now uses short readable revision suffixes for local build
+artifacts instead of timestamps, for example:
+
+- `ansible_cmdb_ng-0.dev0+r1-py3-none-any.whl`
+- `ansible-cmdb-ng_0~dev0+r1_all.deb`
+
+By default it auto-increments the revision from the matching artifacts already
+present in `dist/`. You can override it explicitly with
+`ANSIBLE_CMDB_NG_BUILD_REVISION`, for example:
+
+    ANSIBLE_CMDB_NG_BUILD_REVISION=7 ./scripts/build-release.sh
+
 The Debian package is currently built as a pure-Python `Architecture: all`
 package and is aimed at modern Ubuntu and Debian releases where `python3` is
 available.

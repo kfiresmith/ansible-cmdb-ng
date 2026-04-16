@@ -42,11 +42,12 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 67 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 69 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
 - `./scripts/build-release.sh wheel` -> passes
+- `./scripts/verify-install.sh all` -> passes
 
 ## Priority Plan
 
@@ -506,6 +507,14 @@ Audit status:
   - clean-environment install testing
   - the `verify-install.sh` packaging smoke-test helper
   - the `build-release.sh` helper
+- `build-release.sh` now uses short readable revision suffixes like `r1`,
+  `r2`, etc. for local artifacts instead of timestamp-heavy filenames, while
+  still emitting Python- and Debian-compatible versions
+- explicit template names with extensions such as `-t html_fancy_split.py` and
+  `-t html_fancy.tpl` now resolve correctly in installed-package runs instead of
+  being looked up as `.py.py` / `.tpl.tpl`
+- vendored Mako `invalid escape sequence` `SyntaxWarning` noise is now
+  suppressed during normal CLI startup on modern Python
 - the major `sudo pip install` / `setup.py publish` style guidance is gone
 - development docs now point to `./test/test.sh` as the standard local
   verification flow

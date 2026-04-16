@@ -24,12 +24,17 @@ class Render:
         """
         Construct a list of possible paths to templates.
         """
-        tpl_possibilities = [
-            os.path.realpath(self.tpl)
-        ]
+        tpl_possibilities = [os.path.realpath(self.tpl)]
+        tpl_ext = os.path.splitext(self.tpl)[1]
         for tpl_dir in self.tpl_dirs:
-            tpl_possibilities.append(os.path.realpath(os.path.join(tpl_dir, "{0}.tpl".format(self.tpl))))
-            tpl_possibilities.append(os.path.realpath(os.path.join(tpl_dir, "{0}.py".format(self.tpl))))
+            tpl_possibilities.append(os.path.realpath(os.path.join(tpl_dir, self.tpl)))
+            if tpl_ext not in (".tpl", ".py"):
+                tpl_possibilities.append(
+                    os.path.realpath(os.path.join(tpl_dir, "{0}.tpl".format(self.tpl)))
+                )
+                tpl_possibilities.append(
+                    os.path.realpath(os.path.join(tpl_dir, "{0}.py".format(self.tpl)))
+                )
 
         return tpl_possibilities
 

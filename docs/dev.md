@@ -70,6 +70,10 @@ For Debian and wheel release artifacts, use the maintained helper:
 
     $ ./scripts/build-release.sh
 
+That helper now emits short revisioned artifact versions such as
+`0.dev0+r1` / `0~dev0+r1` instead of timestamp-suffixed filenames, and it
+auto-increments from the existing matching files in `dist/`.
+
 # Testing
 
 Run the standard verification flow from the repository root:

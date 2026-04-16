@@ -943,6 +943,18 @@ class UtilityTestCase(unittest.TestCase):
 
 
 class RenderTestCase(unittest.TestCase):
+    def testRenderFindsSuffixlessPyTemplateName(self):
+        renderer = Render("html_fancy_split", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])
+        self.assertTrue(renderer.tpl_file.endswith("html_fancy_split.py"))
+
+    def testRenderFindsExplicitPyTemplateName(self):
+        renderer = Render("html_fancy_split.py", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])
+        self.assertTrue(renderer.tpl_file.endswith("html_fancy_split.py"))
+
+    def testRenderFindsExplicitTplTemplateName(self):
+        renderer = Render("html_fancy.tpl", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])
+        self.assertTrue(renderer.tpl_file.endswith("html_fancy.tpl"))
+
     def testHtmlFancyLocalJsInlinesAssets(self):
         renderer = Render("html_fancy", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])
         hosts = {

@@ -27,20 +27,63 @@ print(get_source_version())
 PY
 )
 
-BUILD_STAMP=$(date -u +"%Y%m%d%H%M%S")
+mkdir -p "$DIST_DIR"
+
+BUILD_REVISION=$(
+    python3 - <<'PY' "$PY_VERSION" "$DIST_DIR" "${ANSIBLE_CMDB_NG_BUILD_REVISION:-}"
+import os
+import re
+import sys
+
+source_version = sys.argv[1]
+dist_dir = sys.argv[2]
+override = sys.argv[3].strip()
+
+if override:
+    value = override
+    if value.startswith("r"):
+        value = value[1:]
+    revision = int(value)
+    print(f"r{revision}")
+    raise SystemExit
+
+base_version = source_version
+if "+" in source_version:
+    public, local = source_version.split("+", 1)
+    if local == "master":
+        base_version = public
+
+wheel_pattern = re.compile(re.escape(base_version) + r"\+r(\d+)")
+deb_base_version = base_version.replace(".dev", "~dev", 1)
+deb_pattern = re.compile(re.escape(deb_base_version) + r"\+r(\d+)")
+
+highest = 0
+if os.path.isdir(dist_dir):
+    for name in os.listdir(dist_dir):
+        for pattern in (wheel_pattern, deb_pattern):
+            match = pattern.search(name)
+            if match:
+                highest = max(highest, int(match.group(1)))
+
+print(f"r{highest + 1}")
+PY
+)
 
 BUILD_VERSION=$(
-    python3 - <<'PY' "$PY_VERSION" "$BUILD_STAMP"
+    python3 - <<'PY' "$PY_VERSION" "$BUILD_REVISION"
 import sys
 
 base_version = sys.argv[1]
-build_stamp = sys.argv[2]
+build_revision = sys.argv[2]
 
 if "+" in base_version:
     public, local = base_version.split("+", 1)
-    print(f"{public}+{local}.{build_stamp}")
+    if local == "master":
+        print(f"{public}+{build_revision}")
+    else:
+        print(f"{public}+{local}.{build_revision}")
 else:
-    print(f"{base_version}.post{build_stamp}")
+    print(f"{base_version}+{build_revision}")
 PY
 )
 
@@ -54,8 +97,6 @@ if ".dev" in version:
 print(version)
 PY
 )
-
-mkdir -p "$DIST_DIR"
 
 build_wheel() {
     ANSIBLE_CMDB_NG_BUILD_VERSION="$BUILD_VERSION" \
@@ -116,3 +157,4 @@ esac
 
 echo "Built release artifacts in $DIST_DIR"
 echo "Build version: $BUILD_VERSION"
+echo "Build revision: $BUILD_REVISION"

@@ -16,7 +16,7 @@ durable place that shows both what is already done and what still needs work.
 | `P1` | [Stop nondeterministic traversal order](#stop-nondeterministic-traversal-order) | Completed |
 | `P1` | [Fix deep merge semantics](#fix-deep-merge-semantics) | Partially completed |
 | `P1` | [Improve dynamic inventory support](#improve-dynamic-inventory-support) | Completed |
-| `P1` | [Make rendering robust to partial facts](#make-rendering-robust-to-partial-facts) | Partially completed |
+| `P1` | [Make rendering robust to partial facts](#make-rendering-robust-to-partial-facts) | Completed |
 | `P1` | [Fix split-output templates to honor `output_dir`](#fix-split-output-templates-to-honor-output-dir) | Completed |
 | `P1` | [Fix `local_js=1` asset handling](#fix-local-js-asset-handling) | Completed |
 | `P1` | [Reduce logic embedded in Mako templates](#reduce-logic-embedded-in-mako-templates) | Completed |
@@ -41,7 +41,7 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 64 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 65 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -56,7 +56,7 @@ mostly cleanup of legacy packaging and compatibility residue.
 
 #### Replace all `imp` usage
 
-Status: Completed
+Status: Partially completed
 
 Audit status:
 
@@ -294,7 +294,7 @@ Follow-up:
 
 #### Make rendering robust to partial facts
 
-Status: Partially completed
+Status: Completed
 
 Audit status:
 
@@ -339,20 +339,17 @@ Audit status:
 - `test/test.py` now exercises sparse-fact rendering across:
   - `markdown`
   - `html_fancy`
+  - `markdown_split`
+  - `html_fancy_split`
   - `sql`
   - `csv`
   - `txt_table`
 
-What is still incomplete:
+Follow-up:
 
-- templates still do a lot of direct raw-fact access
-- there is still no normalization layer between collection and presentation
-- sparse-fact coverage is stronger across the main shipped report templates, but
-  still not comprehensive across every output path
-
-Recommendation:
-
-- keep the larger normalization work on the roadmap
+- the larger normalization layer between collection and presentation is still a
+  roadmap item, but it is no longer a blocker for the shipped sparse-facts
+  rendering paths
 
 #### Fix split-output templates to honor output dir
 

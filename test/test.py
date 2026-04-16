@@ -1024,6 +1024,71 @@ class RenderTestCase(unittest.TestCase):
             sql_output = sql_output.decode("utf8")
         self.assertIn("partial.local", sql_output)
 
+    def testSparseFactsSplitTemplatesRenderWithoutErrors(self):
+        tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]
+        hosts = {
+            "partial.local": {
+                "name": "partial.local",
+                "hostvars": {},
+                "groups": {"test"},
+                "ansible_facts": {
+                    "ansible_hostname": "partial",
+                    "ansible_interfaces": ["eth0"],
+                    "ansible_eth0": {
+                        "ipv4": {"address": "10.0.0.10"},
+                    },
+                    "ansible_mounts": [{"size_available": 2 * 1048576000}],
+                },
+            },
+            "missingfacts.local": {
+                "name": "missingfacts.local",
+                "hostvars": {},
+                "groups": set(),
+            },
+        }
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            params = {
+                "output_dir": tmpdir,
+                "version": "test",
+                "data_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+                "lib_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+                "log": logging.getLogger(__name__),
+                "local_js": "0",
+                "columns": None,
+                "exclude_columns": None,
+                "cust_cols": [],
+            }
+
+            self.assertIsNone(Render("markdown_split", tpl_dir).render(hosts, params))
+            overview_md = Path(tmpdir, "overview.md").read_text(encoding="utf8")
+            partial_md = Path(tmpdir, "partial.local.md").read_text(encoding="utf8")
+            missing_md = Path(tmpdir, "missingfacts.local.md").read_text(encoding="utf8")
+            self.assertIn("missingfacts.local", overview_md)
+            self.assertIn("* **Hostname**: partial", partial_md)
+            self.assertIn("No information collected", missing_md)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            params = {
+                "output_dir": tmpdir,
+                "version": "test",
+                "data_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+                "lib_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+                "log": logging.getLogger(__name__),
+                "local_js": "0",
+                "columns": None,
+                "exclude_columns": None,
+                "cust_cols": [],
+            }
+
+            self.assertIsNone(Render("html_fancy_split", tpl_dir).render(hosts, params))
+            overview_html = Path(tmpdir, "index.html").read_text(encoding="utf8")
+            partial_html = Path(tmpdir, "partial.local.html").read_text(encoding="utf8")
+            missing_html = Path(tmpdir, "missingfacts.local.html").read_text(encoding="utf8")
+            self.assertIn("missingfacts.local", overview_html)
+            self.assertIn("partial.local", partial_html)
+            self.assertIn("No host information collected", missing_html)
+
     def testMarkdownTemplateUsesPresenterDetailRows(self):
         tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]
         hosts = {

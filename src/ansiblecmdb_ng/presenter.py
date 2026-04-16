@@ -6,6 +6,10 @@ def _name(host):
     return host.get('name', '')
 
 
+def host_fqdn(host):
+    return _facts(host).get('ansible_fqdn', '')
+
+
 def host_main_ip(host):
     facts = _facts(host)
     if facts.get('ansible_os_family', '') == 'Windows':
@@ -36,6 +40,17 @@ def host_os(host):
     ).strip()
 
 
+def host_os_name(host):
+    return _facts(host).get('ansible_distribution', '')
+
+
+def host_os_version(host):
+    facts = _facts(host)
+    if facts.get('ansible_distribution', '') == 'OpenBSD':
+        return facts.get('ansible_distribution_release', '')
+    return facts.get('ansible_distribution_version', '')
+
+
 def _default_ipv4_value(host, key):
     return _facts(host).get('ansible_default_ipv4', {}).get(key, '')
 
@@ -47,6 +62,14 @@ def host_architecture(host, separator='/'):
         separator,
         facts.get('ansible_userspace_architecture', 'Unk'),
     )
+
+
+def host_arch_hardware(host):
+    return _facts(host).get('ansible_architecture', '')
+
+
+def host_arch_userspace(host):
+    return _facts(host).get('ansible_userspace_architecture', '')
 
 
 def _memory_gb(host, key_path):
@@ -71,6 +94,14 @@ def host_virtualization(host, separator='/', default='Unk'):
     )
 
 
+def host_virt_type(host, default='?'):
+    return _facts(host).get('ansible_virtualization_type', default)
+
+
+def host_virt_role(host, default='?'):
+    return _facts(host).get('ansible_virtualization_role', default)
+
+
 def host_cpu_type(host):
     cpu_type = _facts(host).get('ansible_processor', 0)
     if isinstance(cpu_type, list) and cpu_type:
@@ -89,6 +120,14 @@ def host_ram_gib(host, decimals=1):
     return ('%0.' + str(decimals) + 'f') % (int(_facts(host).get('ansible_memtotal_mb', 0)) / 1024.0)
 
 
+def host_system_type(host):
+    return _facts(host).get('ansible_system', '')
+
+
+def host_kernel(host):
+    return _facts(host).get('ansible_kernel', '')
+
+
 def host_disk_avail(host):
     mounts = _facts(host).get('ansible_mounts', [])
     values = []
@@ -97,6 +136,21 @@ def host_disk_avail(host):
         if size_available is not None and size_available > 1:
             values.append('{0:0.1f}g'.format(size_available / 1048576000))
     return ', '.join(values)
+
+
+def _root_mount(host):
+    for mount in _facts(host).get('ansible_mounts', []):
+        if mount.get('mount') == '/':
+            return mount
+    return {}
+
+
+def host_root_disk_total_gib(host):
+    return round(_root_mount(host).get('size_total', 0) / 1073741824.0, 1)
+
+
+def host_root_disk_free_gib(host):
+    return round(_root_mount(host).get('size_available', 0) / 1073741824.0, 1)
 
 
 def summary_columns(include_mac=False):

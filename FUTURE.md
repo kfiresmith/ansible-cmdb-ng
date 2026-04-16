@@ -41,7 +41,7 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 38 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 40 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -274,6 +274,9 @@ Audit status:
 - `markdown.tpl` now uses shared presenter helpers for primary IP selection and
   IPv4 list rendering, which makes its Windows behavior consistent with the
   HTML outputs
+- `sql.tpl` now uses the same shared presenter rules for host summary fields,
+  which makes SQL output consistent with the other formats for Windows primary
+  IP selection and OpenBSD version / vCPU handling
 - `test/test.py` now exercises sparse-fact rendering across:
   - `markdown`
   - `html_fancy`
@@ -342,13 +345,16 @@ Audit status:
 - the presenter layer now also centralizes shared host summary value logic for:
   - Windows-aware primary and all-IPv4 selection
   - OpenBSD-aware OS labels
-  - shared architecture, virtualization, vCPU, and RAM display helpers
+  - shared FQDN, system, kernel, architecture, virtualization, vCPU, RAM, and
+    root-disk display helpers
 - `csv.tpl` and `txt_table.tpl` now delegate their repeated summary-column
   extraction logic to that presenter layer
-- `markdown.tpl` and `html_fancy_defs.html` now reuse that presenter logic
+- `markdown.tpl`, `html_fancy_defs.html`, and `sql.tpl` now reuse that
+  presenter logic
   instead of carrying their own copies of the same host-summary rules
 - `test/test.py` now covers presenter column selection and sparse-host value
-  extraction directly, plus Windows/OpenBSD presenter edge cases
+  extraction directly, plus Windows/OpenBSD presenter edge cases and SQL
+  summary-field behavior
 
 What is still incomplete:
 

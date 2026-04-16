@@ -16,7 +16,13 @@ from ansiblecmdb_ng.cli import load_exclude_vars_file, parse_exclude_vars, resol
 from ansiblecmdb_ng.parser import HostsParser
 from ansiblecmdb_ng.presenter import (
     column_values,
+    host_fqdn,
     host_all_ipv4,
+    host_os_name,
+    host_os_version,
+    host_root_disk_free_gib,
+    host_root_disk_total_gib,
+    host_system_type,
     host_main_ip,
     host_os,
     host_vcpus,
@@ -335,6 +341,23 @@ class UtilityTestCase(unittest.TestCase):
         self.assertEqual(host_os(host), "OpenBSD 7.5")
         self.assertEqual(host_vcpus(host), "0")
 
+    def testPresenterProvidesSqlSummaryFields(self):
+        host = {
+            "ansible_facts": {
+                "ansible_fqdn": "db01.example.com",
+                "ansible_distribution": "OpenBSD",
+                "ansible_distribution_release": "7.5",
+                "ansible_system": "OpenBSD",
+                "ansible_mounts": [{"mount": "/", "size_total": 20 * 1073741824, "size_available": 8 * 1073741824}],
+            }
+        }
+        self.assertEqual(host_fqdn(host), "db01.example.com")
+        self.assertEqual(host_os_name(host), "OpenBSD")
+        self.assertEqual(host_os_version(host), "7.5")
+        self.assertEqual(host_system_type(host), "OpenBSD")
+        self.assertEqual(host_root_disk_total_gib(host), 20.0)
+        self.assertEqual(host_root_disk_free_gib(host), 8.0)
+
     def testParseExcludeVarsSupportsCommaSeparatedList(self):
         self.assertEqual(
             parse_exclude_vars("ansible_*, vault_*, site_defaults"),
@@ -456,6 +479,51 @@ class RenderTestCase(unittest.TestCase):
         if isinstance(sql_output, bytes):
             sql_output = sql_output.decode("utf8")
         self.assertIn("partial.local", sql_output)
+
+    def testSqlTemplateUsesSharedPresenterRules(self):
+        tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]
+        hosts = {
+            "openbsd.local": {
+                "name": "openbsd.local",
+                "hostvars": {},
+                "groups": set(),
+                "ansible_facts": {
+                    "ansible_fqdn": "openbsd.local",
+                    "ansible_distribution": "OpenBSD",
+                    "ansible_distribution_release": "7.5",
+                    "ansible_system": "OpenBSD",
+                    "ansible_processor_count": 4,
+                    "ansible_mounts": [{"mount": "/", "size_total": 10 * 1073741824, "size_available": 3 * 1073741824}],
+                },
+            },
+            "winhost.local": {
+                "name": "winhost.local",
+                "hostvars": {},
+                "groups": set(),
+                "ansible_facts": {
+                    "ansible_fqdn": "winhost.local",
+                    "ansible_os_family": "Windows",
+                    "ansible_ip_addresses": ["fe80::1", "192.168.50.20"],
+                },
+            },
+        }
+        params = {
+            "version": "test",
+            "data_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "lib_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "log": logging.getLogger(__name__),
+            "local_js": "0",
+            "columns": None,
+            "exclude_columns": None,
+            "cust_cols": [],
+        }
+
+        sql_output = Render("sql", tpl_dir).render(hosts, params)
+        if isinstance(sql_output, bytes):
+            sql_output = sql_output.decode("utf8")
+        self.assertIn('"192.168.50.20"', sql_output)
+        self.assertIn('"7.5"', sql_output)
+        self.assertIn(',\n        0,\n        0.0,\n        10.0,\n        3.0', sql_output)
 
     def testCsvAndTxtTableTemplatesHandleSparseFacts(self):
         tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]

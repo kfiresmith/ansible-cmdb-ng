@@ -8,16 +8,16 @@ durable place that shows both what is already done and what still needs work.
 
 | Phase | Item | Status |
 | --- | --- | --- |
-| `P0` | [Replace all `imp` usage](#replace-imp-usage) | Completed |
+| `P0` | [Replace all `imp` usage](#replace-all-imp-usage) | Completed |
 | `P0` | [Modernize packaging and installation](#modernize-packaging-and-installation) | Completed |
-| `P0` | [Rebuild the test harness for supported Python](#rebuild-the-test-harness) | Completed |
+| `P0` | [Rebuild the test harness for supported Python](#rebuild-the-test-harness-for-supported-python) | Completed |
 | `P1` | [Fix `--limit` parsing](#fix-limit-parsing) | Completed |
-| `P1` | [Fix parser comments and `:vars` handling](#fix-parser-comments-and-vars) | Completed |
-| `P1` | [Stop nondeterministic traversal order](#stop-using-nondeterministic-traversal-order) | Completed |
+| `P1` | [Fix parser comments and `:vars` handling](#fix-parser-comments-and-vars-handling) | Completed |
+| `P1` | [Stop nondeterministic traversal order](#stop-nondeterministic-traversal-order) | Completed |
 | `P1` | [Fix deep merge semantics](#fix-deep-merge-semantics) | Partially completed |
 | `P1` | [Improve dynamic inventory support](#improve-dynamic-inventory-support) | Partially completed |
 | `P1` | [Make rendering robust to partial facts](#make-rendering-robust-to-partial-facts) | Partially completed |
-| `P1` | [Fix split-output templates to honor `output_dir`](#fix-split-output-templates) | Completed |
+| `P1` | [Fix split-output templates to honor `output_dir`](#fix-split-output-templates-to-honor-output-dir) | Completed |
 | `P1` | [Fix `local_js=1` asset handling](#fix-local-js-asset-handling) | Completed |
 | `P1` | [Reduce logic embedded in Mako templates](#reduce-logic-embedded-in-mako-templates) | Completed |
 | `P2` | [Split CLI from library code cleanly](#split-cli-from-library-code-cleanly) | Completed |
@@ -53,8 +53,9 @@ durable place that shows both what is already done and what still needs work.
 Most of the original P0 blockers are already fixed. The remaining P0 work is
 mostly cleanup of legacy packaging and compatibility residue.
 
-<a id="replace-imp-usage"></a>
-#### 1. Replace all `imp` usage [Completed]
+#### Replace all `imp` usage
+
+Status: Completed
 
 Audit status:
 
@@ -72,8 +73,9 @@ Follow-up:
 
 - add CI coverage for Python 3.12 and 3.13 when CI is introduced
 
-<a id="modernize-packaging-and-installation"></a>
-#### 2. Modernize packaging and installation [Completed]
+#### Modernize packaging and installation
+
+Status: Completed
 
 Audit status:
 
@@ -98,8 +100,9 @@ Result:
 - `#191`, `#251`, `#255`, and `#261` should be treated as substantially
   addressed in this checkout's baseline workflow
 
-<a id="rebuild-the-test-harness"></a>
-#### 3. Rebuild the test harness so it works on supported Python [Completed]
+#### Rebuild the test harness for supported Python
+
+Status: Completed
 
 Audit status:
 
@@ -130,8 +133,9 @@ Result:
 
 ### P1: Fix correctness bugs in parsing and merging
 
-<a id="fix-limit-parsing"></a>
-#### 4. Fix `--limit` parsing to support commas correctly [Completed]
+#### Fix limit parsing
+
+Status: Completed
 
 Audit status:
 
@@ -147,8 +151,9 @@ Remaining caution:
 - this is still a simple homegrown parser, not a full reimplementation of
   Ansible's host-pattern grammar
 
-<a id="fix-parser-comments-and-vars"></a>
-#### 5. Fix parser handling of comments and `:vars` sections [Completed]
+#### Fix parser comments and vars handling
+
+Status: Completed
 
 Audit status:
 
@@ -162,8 +167,9 @@ Result:
 - the `#232` parser bug should be treated as addressed in this checkout
 - PR `#214` is best treated as already reflected here rather than pending local work
 
-<a id="stop-using-nondeterministic-traversal-order"></a>
-#### 6. Stop using nondeterministic traversal order [Completed]
+#### Stop nondeterministic traversal order
+
+Status: Completed
 
 Audit status:
 
@@ -184,8 +190,9 @@ Result:
   are already fixed locally
 - the current precedence behavior is now locked in with regression coverage
 
-<a id="fix-deep-merge-semantics"></a>
-#### 7. Fix deep merge semantics [Partially completed]
+#### Fix deep merge semantics
+
+Status: Partially completed
 
 Audit status:
 
@@ -227,8 +234,9 @@ Recommendation:
 
 - keep this on the future-work list, but as hardening, not as an unfixed crash
 
-<a id="improve-dynamic-inventory-support"></a>
-#### 8. Improve dynamic inventory support [Partially completed]
+#### Improve dynamic inventory support
+
+Status: Partially completed
 
 Audit status:
 
@@ -262,8 +270,9 @@ Recommendation:
 
 ### P1: Harden rendering and template behavior
 
-<a id="make-rendering-robust-to-partial-facts"></a>
-#### 9. Make the rendering layer robust to partial facts [Partially completed]
+#### Make rendering robust to partial facts
+
+Status: Partially completed
 
 Audit status:
 
@@ -323,8 +332,9 @@ Recommendation:
 
 - keep the larger normalization work on the roadmap
 
-<a id="fix-split-output-templates"></a>
-#### 10. Fix split-output templates to stop hardcoding `cmdb/` [Completed]
+#### Fix split-output templates to honor output dir
+
+Status: Completed
 
 Audit status:
 
@@ -337,8 +347,9 @@ Result:
 
 - issue `#250` should no longer be treated as untouched local work
 
-<a id="fix-local-js-asset-handling"></a>
-#### 11. Fix `local_js=1` asset handling [Completed]
+#### Fix local JS asset handling
+
+Status: Completed
 
 Audit status:
 
@@ -356,8 +367,9 @@ Result:
 
 - issue `#202` should be treated as addressed locally
 
-<a id="reduce-logic-embedded-in-mako-templates"></a>
-#### 12. Reduce logic embedded in Mako templates [Completed]
+#### Reduce logic embedded in Mako templates
+
+Status: Completed
 
 Audit status:
 
@@ -423,8 +435,9 @@ Follow-up:
 
 ### P2: CLI and code health cleanup
 
-<a id="split-cli-from-library-code-cleanly"></a>
-#### 13. Split CLI from library code cleanly [Completed]
+#### Split CLI from library code cleanly
+
+Status: Completed
 
 Audit status:
 
@@ -437,8 +450,9 @@ Result:
 
 - the CLI split should not remain on the pending-work list
 
-<a id="remove-python-2-support-and-compatibility-baggage"></a>
-#### 14. Remove Python 2 support and compatibility baggage [Completed]
+#### Remove Python 2 support and compatibility baggage
+
+Status: Completed
 
 Audit status:
 
@@ -457,8 +471,9 @@ Result:
 - the Python-2 compatibility cleanup should no longer be treated as pending
   local work
 
-<a id="clean-up-docs-and-release-workflow"></a>
-#### 15. Clean up docs and release workflow [Completed]
+#### Clean up docs and release workflow
+
+Status: Completed
 
 Audit status:
 
@@ -621,7 +636,6 @@ approach is to phase it.
 
 ### Recommended phases
 
-<a id="phase-a-normalized-export-foundation"></a>
 #### Phase A: normalized export foundation
 
 Goal:
@@ -645,7 +659,6 @@ Status:
 - this is the first architecture phase I would implement after the current
   correctness and rendering hardening work
 
-<a id="phase-b-pluggable-sink-layer"></a>
 #### Phase B: pluggable sink layer
 
 Goal:
@@ -668,7 +681,6 @@ Status:
 
 - not started
 
-<a id="phase-c-postgresql-writer"></a>
 #### Phase C: PostgreSQL writer
 
 Goal:
@@ -700,7 +712,6 @@ Status:
 
 - not started
 
-<a id="phase-d-schema-shaped-for-django"></a>
 #### Phase D: schema shaped for Django
 
 Goal:
@@ -733,7 +744,6 @@ Status:
 
 - not started
 
-<a id="phase-e-django-frontend"></a>
 #### Phase E: Django frontend
 
 Goal:

@@ -19,7 +19,7 @@ durable place that shows both what is already done and what still needs work.
 | `P1` | [Make rendering robust to partial facts](#make-rendering-robust-to-partial-facts) | Partially completed |
 | `P1` | [Fix split-output templates to honor `output_dir`](#fix-split-output-templates) | Completed |
 | `P1` | [Fix `local_js=1` asset handling](#fix-local-js-asset-handling) | Completed |
-| `P1` | [Reduce logic embedded in Mako templates](#reduce-logic-embedded-in-mako-templates) | Partially completed |
+| `P1` | [Reduce logic embedded in Mako templates](#reduce-logic-embedded-in-mako-templates) | Completed |
 | `P2` | [Split CLI from library code cleanly](#split-cli-from-library-code-cleanly) | Completed |
 | `P2` | [Remove Python 2 support and compatibility baggage](#remove-python-2-support-and-compatibility-baggage) | Completed |
 | `P2` | [Clean up docs and release workflow](#clean-up-docs-and-release-workflow) | Completed |
@@ -33,7 +33,6 @@ durable place that shows both what is already done and what still needs work.
 
 - merge hardening
 - dynamic inventory evolution
-- deeper template normalization
 - the longer-term PostgreSQL and Django architecture
 
 ## Current Verification Baseline
@@ -41,7 +40,7 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 56 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 58 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -354,7 +353,7 @@ Result:
 - issue `#202` should be treated as addressed locally
 
 <a id="reduce-logic-embedded-in-mako-templates"></a>
-#### 12. Reduce logic embedded in Mako templates [Partially completed]
+#### 12. Reduce logic embedded in Mako templates [Completed]
 
 Audit status:
 
@@ -403,25 +402,20 @@ Audit status:
   - interface-detail rows ready for direct detail-table rendering
 - `csv.tpl` and `txt_table.tpl` now delegate their repeated summary-column
   extraction logic to that presenter layer
-- `markdown.tpl`, `html_fancy_defs.html`, and `sql.tpl` now reuse that
+- `markdown.tpl`, `markdown_split_detail.tpl`, `html_fancy_defs.html`, and `sql.tpl` now reuse that
   presenter logic
   instead of carrying their own copies of the same host-summary rules
 - `test/test.py` now covers presenter column selection and sparse-host value
   extraction directly, plus Windows/OpenBSD presenter edge cases, SQL
   summary-field behavior, fancy-HTML usage-bar rendering, deterministic
-  fancy-summary helper values, structured network-detail helper output, and
-  detailed general/hardware/os/network/storage row generation
+  fancy-summary helper values, structured network-detail helper output,
+  detailed general/hardware/os/network/storage row generation, and both
+  single-file plus split Markdown detail rendering through the presenter layer
 
-What is still incomplete:
+Follow-up:
 
-- the templates still contain a large amount of business logic, data
-  extraction, and normalization
-- there is still no presenter layer or normalized render model
-
-Recommendation:
-
-- keep this as a real future-work item; it is still important for Django
-  readiness
+- a broader normalized render model is still future work for later phases, but
+  the Mako-heavy P1 cleanup is no longer a blocking correctness item
 
 ### P2: CLI and code health cleanup
 

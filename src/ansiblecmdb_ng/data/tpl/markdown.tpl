@@ -1,7 +1,17 @@
 <%
 import datetime
 %>\
-<%! from ansiblecmdb_ng.presenter import host_all_ipv4, host_main_ip %>\
+<%! from ansiblecmdb_ng.presenter import (
+    host_custom_var_rows,
+    host_general_rows,
+    host_groups,
+    host_hardware_rows,
+    host_interface_detail_rows,
+    host_local_facts,
+    host_network_detail_rows,
+    host_os_rows,
+    host_storage_rows,
+) %>\
 <%def name="r_list(l, depth=None)"><%
   if depth is None:
     depth = 0
@@ -29,6 +39,23 @@ import datetime
       t += "{0}\n".format(v)
   return t
 %></%def>
+<%def name="render_rows(rows, depth=None)"><%
+  if depth is None:
+    depth = 0
+  t = ""
+  for row in rows:
+    t += ("    " * depth) + "* **{0}**: ".format(row['label'])
+    value = row.get('value')
+    if type(value) == list:
+      t += "\n{0}".format(r_list(value, depth + 1))
+    elif type(value) == dict:
+      t += "\n{0}".format(r_dict(value, depth + 1))
+    elif row.get('link'):
+      t += "[{0}]({1})\n".format(value, row['link'])
+    else:
+      t += "{0}\n".format(value)
+  return t
+%></%def>
 ${"#"} <a name="host_overview"></a> Host overview
 
 % for hostname, host in sorted(hosts.items()):
@@ -47,95 +74,48 @@ No information collected
 
 ${"###"} General
 
-* **Node name**: ${host['ansible_facts'].get('ansible_nodename', 'Unknown')}
-* **Form factor**: ${host['ansible_facts'].get('ansible_form_factor', 'Unknown')}
-* **Virtualization role**: ${host['ansible_facts'].get('ansible_virtualization_role', 'Unknown')}
-* **Virtualization type**: ${host['ansible_facts'].get('ansible_virtualization_type', 'Unknown')}
+${render_rows(host_general_rows(host))}
 
 ${"###"} Groups
 
-% for group in sorted(host.get('groups', '')):
+% for group in host_groups(host):
 * ${group}
 % endfor
 
 ${"###"} Custom variables
-% for var_name, var_value in host.get('hostvars', {}).items():
-* **${var_name}**: ${var_value}
-% endfor
+${render_rows(host_custom_var_rows(host))}
 
 ${"###"} Host local facts
-${r_dict(host['ansible_facts'].get('ansible_local', {}), 0)}
+${r_dict(host_local_facts(host), 0)}
 
 ${"###"} Hardware
 
-* **Vendor**: ${host['ansible_facts'].get('ansible_system_vendor', '')}
-* **Product name**: ${host['ansible_facts'].get('ansible_product_name', '')}
-* **Product serial**: ${host['ansible_facts'].get('ansible_product_serial', '')}
-* **Architecture**: ${host['ansible_facts'].get('ansible_architecture', '')}
-* **Form factor**: ${host['ansible_facts'].get('ansible_form_factor', '')}
-* **Virtualization role**: ${host['ansible_facts'].get('ansible_virtualization_role', '')}
-* **Virtualization type**: ${host['ansible_facts'].get('ansible_virtualization_type', '')}
-* **Machine**: ${host['ansible_facts'].get('ansible_machine', '')}
-* **Processor count**: ${host['ansible_facts'].get('ansible_processor_count', '')}
-* **Processor cores**: ${host['ansible_facts'].get('ansible_processor_cores', '')}
-* **Processor threads per core**: ${host['ansible_facts'].get('ansible_processor_threads_per_core', '')}
-* **Processor virtual CPUs**: ${host['ansible_facts'].get('ansible_processor_vcpus', '')}
-* **Mem total mb**: ${host['ansible_facts'].get('ansible_memtotal_mb', '')}
-* **Mem free mb**: ${host['ansible_facts'].get('ansible_memfree_mb', '')}
-* **Swap total mb**: ${host['ansible_facts'].get('ansible_swaptotal_mb', '')}
-* **Swap free mb**: ${host['ansible_facts'].get('ansible_swapfree_mb', '')}
+${render_rows(host_hardware_rows(host))}
 
 ${"###"} Operating System
 
-* **System**: <td>${host['ansible_facts'].get('ansible_system', '')}
-* **OS Family**: <td>${host['ansible_facts'].get('ansible_os_family', '')}
-* **Distribution**: <td>${host['ansible_facts'].get('ansible_distribution', '')}
-* **Distribution version**: <td>${host['ansible_facts'].get('ansible_distribution_version', '')}
-* **Distribution release**: <td>${host['ansible_facts'].get('ansible_distribution_release', '')}
-* **Kernel**: <td>${host['ansible_facts'].get('ansible_kernel', '')}
-* **Userspace bits**: <td>${host['ansible_facts'].get('ansible_userspace_bits', '')}
-* **Userspace_architecture**: <td>${host['ansible_facts'].get('ansible_userspace_architecture', '')}
-* **Date time**: <td>${host['ansible_facts'].get('ansible_date_time', {}).get('iso8601', '')}
-* **Locale / Encoding**: <td>${host['ansible_facts'].get('ansible_env', {}).get('LC_ALL', 'Unknown')}
-* **SELinux?**: <td>${host['ansible_facts'].get('ansible_selinux', '')}
-* **Package manager**: <td>${host['ansible_facts'].get('ansible_pkg_mgr', '')}
+${render_rows(host_os_rows(host))}
 
 ${"###"} Network
 
-* **Hostname**: ${host['ansible_facts'].get('ansible_hostname', '')}
-* **Domain**: ${host['ansible_facts'].get('ansible_domain', '')}
-* **FQDN**: ${host['ansible_facts'].get('ansible_fqdn', '')}
-* **Main IP**: ${host_main_ip(host)}
-* **All IPv4**:
-% for ipv4 in host_all_ipv4(host):
-    - ${ipv4}
-% endfor
+${render_rows(host_network_detail_rows(host))}
 
-<% ifaces = host.get('ansible_facts', {}).get('ansible_interfaces', []) %>
-% if len(ifaces) > 0:
-  % if isinstance(ifaces[0], str):
-    % for iface in sorted(ifaces):
-${"####"} Interface: **${iface}**
+<% iface_rows = host_interface_detail_rows(host) %>
+% if iface_rows:
+  % for iface in iface_rows:
+${"####"} Interface: **${iface['label']}**
 
-${r_dict(host['ansible_facts'].get('ansible_%s' % (iface), {}))}
-    % endfor
-  % elif isinstance(ifaces[0], dict):
-    % for iface in ifaces:
-${"####"} Interface: **${iface.get('interface_name', 'Unknown')}**
-
-${r_dict(iface)}
-
-    % endfor
-  % endif
+    % if type(iface['value']) == dict:
+${r_dict(iface['value'])}
+    % else:
+${iface['value']}
+    % endif
+  % endfor
 % endif
 
 ${"###"} Storage
 
-% if type(host['ansible_facts'].get('ansible_devices', [])) == list:
-${r_list(host['ansible_facts'].get('ansible_devices', []))}
-% else:
-${r_dict(host['ansible_facts'].get('ansible_devices', {}))}
-% endif
+${render_rows(host_storage_rows(host))}
 
 % endif
 % endfor

@@ -323,6 +323,18 @@ def host_network_summary_rows(host):
     ]
 
 
+def host_network_detail_rows(host):
+    facts = _facts(host)
+    return [
+        {'label': 'Hostname', 'value': facts.get('ansible_hostname', '')},
+        {'label': 'Domain', 'value': facts.get('ansible_domain', '')},
+        {'label': 'FQDN', 'value': host_fqdn(host)},
+        {'label': 'Main IP', 'value': host_main_ip(host)},
+        {'label': 'All IPv4', 'value': host_all_ipv4(host)},
+        {'label': 'All IPv6', 'value': host_all_ipv6(host)},
+    ]
+
+
 def host_storage_rows(host):
     facts = _facts(host)
     devices = facts.get('ansible_devices', {})

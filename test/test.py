@@ -37,6 +37,7 @@ from ansiblecmdb_ng.presenter import (
     host_ipv4_network_rows,
     host_ipv4_overview_rows,
     host_local_facts,
+    host_network_detail_rows,
     host_network_summary_rows,
     host_kernel,
     host_os_name,
@@ -707,6 +708,29 @@ class UtilityTestCase(unittest.TestCase):
             ],
         )
 
+    def testPresenterBuildsNetworkDetailRows(self):
+        host = {
+            "ansible_facts": {
+                "ansible_hostname": "winhost",
+                "ansible_domain": "example.com",
+                "ansible_fqdn": "winhost.example.com",
+                "ansible_os_family": "Windows",
+                "ansible_ip_addresses": ["fe80::1", "10.20.30.40"],
+                "ansible_all_ipv6_addresses": ["fe80::1"],
+            }
+        }
+        self.assertEqual(
+            host_network_detail_rows(host),
+            [
+                {"label": "Hostname", "value": "winhost"},
+                {"label": "Domain", "value": "example.com"},
+                {"label": "FQDN", "value": "winhost.example.com"},
+                {"label": "Main IP", "value": "10.20.30.40"},
+                {"label": "All IPv4", "value": ["10.20.30.40"]},
+                {"label": "All IPv6", "value": ["fe80::1"]},
+            ],
+        )
+
     def testPresenterBuildsSupplementalFactBlocks(self):
         host = {
             "ansible_facts": {
@@ -813,9 +837,16 @@ class RenderTestCase(unittest.TestCase):
         hosts = {
             "example.local": {
                 "name": "example.local",
-                "hostvars": {},
-                "groups": set(),
-                "ansible_facts": {"ansible_hostname": "example"},
+                "hostvars": {"z_last": "done", "a_first": {"nested": True}},
+                "groups": {"prod", "db"},
+                "ansible_facts": {
+                    "ansible_hostname": "example",
+                    "ansible_os_family": "Windows",
+                    "ansible_ip_addresses": ["fe80::1", "10.20.30.40"],
+                    "ansible_all_ipv6_addresses": ["fe80::1"],
+                    "ansible_local": {"site": {"role": "db"}},
+                    "ansible_interfaces": [{"interface_name": "Ethernet0", "mtu": 1500}],
+                },
             }
         }
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -828,6 +859,10 @@ class RenderTestCase(unittest.TestCase):
             self.assertIsNone(output)
             self.assertTrue(Path(tmpdir, "overview.md").exists())
             self.assertTrue(Path(tmpdir, "example.local.md").exists())
+            detail_output = Path(tmpdir, "example.local.md").read_text(encoding="utf8")
+            self.assertIn("* **Main IP**: 10.20.30.40", detail_output)
+            self.assertIn("* **a_first**:", detail_output)
+            self.assertIn("#### Interface: **Ethernet0**", detail_output)
 
     def testSparseFactsTemplatesRenderWithoutErrors(self):
         tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]
@@ -879,6 +914,44 @@ class RenderTestCase(unittest.TestCase):
         if isinstance(sql_output, bytes):
             sql_output = sql_output.decode("utf8")
         self.assertIn("partial.local", sql_output)
+
+    def testMarkdownTemplateUsesPresenterDetailRows(self):
+        tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]
+        hosts = {
+            "winhost.local": {
+                "name": "winhost.local",
+                "hostvars": {"z_last": "done", "a_first": {"nested": True}},
+                "groups": {"prod", "db"},
+                "ansible_facts": {
+                    "ansible_hostname": "winhost",
+                    "ansible_domain": "example.com",
+                    "ansible_fqdn": "winhost.example.com",
+                    "ansible_os_family": "Windows",
+                    "ansible_ip_addresses": ["fe80::1", "10.20.30.40"],
+                    "ansible_all_ipv6_addresses": ["fe80::1"],
+                    "ansible_local": {"site": {"role": "db"}},
+                    "ansible_interfaces": [{"interface_name": "Ethernet0", "mtu": 1500}],
+                },
+            }
+        }
+        params = {
+            "version": "test",
+            "data_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "lib_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "log": logging.getLogger(__name__),
+            "local_js": "0",
+            "columns": None,
+            "exclude_columns": None,
+            "cust_cols": [],
+        }
+
+        markdown_output = Render("markdown", tpl_dir).render(hosts, params)
+        if isinstance(markdown_output, bytes):
+            markdown_output = markdown_output.decode("utf8")
+        self.assertIn("* **Main IP**: 10.20.30.40", markdown_output)
+        self.assertIn("* **All IPv4**:", markdown_output)
+        self.assertIn("#### Interface: **Ethernet0**", markdown_output)
+        self.assertIn("* **a_first**:", markdown_output)
 
     def testSqlTemplateUsesSharedPresenterRules(self):
         tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]

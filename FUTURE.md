@@ -41,7 +41,7 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 45 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 46 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -287,6 +287,9 @@ Audit status:
 - `html_fancy_defs.html` now uses shared presenter helpers to build IPv4
   network rows and interface-detail payloads, so the template no longer walks
   raw interface facts inline for those views
+- `html_fancy_defs.html` now uses shared presenter helpers for the `General`
+  and `Hardware` detail-table rows, including the processor benchmark link
+  metadata
 - `test/test.py` now exercises sparse-fact rendering across:
   - `markdown`
   - `html_fancy`
@@ -369,6 +372,9 @@ Audit status:
 - the presenter layer now also centralizes network-detail data preparation for:
   - IPv4 network overview rows
   - interface detail blocks for both string-based and dict-based inventories
+- the presenter layer now also centralizes detailed host table rows for:
+  - the `General` section
+  - the `Hardware` section
 - `csv.tpl` and `txt_table.tpl` now delegate their repeated summary-column
   extraction logic to that presenter layer
 - `markdown.tpl`, `html_fancy_defs.html`, and `sql.tpl` now reuse that
@@ -377,7 +383,8 @@ Audit status:
 - `test/test.py` now covers presenter column selection and sparse-host value
   extraction directly, plus Windows/OpenBSD presenter edge cases, SQL
   summary-field behavior, fancy-HTML usage-bar rendering, deterministic
-  fancy-summary helper values, and structured network-detail helper output
+  fancy-summary helper values, structured network-detail helper output, and
+  detailed general/hardware row generation
 
 What is still incomplete:
 

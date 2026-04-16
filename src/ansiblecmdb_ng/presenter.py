@@ -240,6 +240,44 @@ def host_interface_details(host):
     return []
 
 
+def host_general_rows(host):
+    facts = _facts(host)
+    return [
+        {'label': 'Node name', 'value': facts.get('ansible_nodename', '')},
+        {'label': 'Form factor', 'value': facts.get('ansible_form_factor', '')},
+        {'label': 'Virtualization role', 'value': facts.get('ansible_virtualization_role', '')},
+        {'label': 'Virtualization type', 'value': facts.get('ansible_virtualization_type', '')},
+    ]
+
+
+def host_hardware_rows(host):
+    facts = _facts(host)
+    cpu_type = host_cpu_type(host)
+    return [
+        {'label': 'Vendor', 'value': facts.get('ansible_system_vendor', '')},
+        {'label': 'Product name', 'value': facts.get('ansible_product_name', '')},
+        {'label': 'Product serial', 'value': facts.get('ansible_product_serial', '')},
+        {'label': 'Architecture', 'value': facts.get('ansible_architecture', '')},
+        {'label': 'Form factor', 'value': facts.get('ansible_form_factor', '')},
+        {'label': 'Virtualization role', 'value': facts.get('ansible_virtualization_role', '')},
+        {'label': 'Virtualization type', 'value': facts.get('ansible_virtualization_type', '')},
+        {'label': 'Machine', 'value': facts.get('ansible_machine', '')},
+        {
+            'label': 'Processor type',
+            'value': cpu_type,
+            'link': 'https://www.cpubenchmark.net/cpu.php?cpu={0}'.format(cpu_type) if cpu_type else None,
+        },
+        {'label': 'Processor count', 'value': facts.get('ansible_processor_count', '')},
+        {'label': 'Processor cores', 'value': facts.get('ansible_processor_cores', '')},
+        {'label': 'Processor threads per core', 'value': facts.get('ansible_processor_threads_per_core', '')},
+        {'label': 'Processor virtual CPUs', 'value': facts.get('ansible_processor_vcpus', '')},
+        {'label': 'Mem total mb', 'value': facts.get('ansible_memtotal_mb', '')},
+        {'label': 'Mem free mb', 'value': facts.get('ansible_memfree_mb', '')},
+        {'label': 'Swap total mb', 'value': facts.get('ansible_swaptotal_mb', '')},
+        {'label': 'Swap free mb', 'value': facts.get('ansible_swapfree_mb', '')},
+    ]
+
+
 def host_disk_avail(host):
     mounts = _facts(host).get('ansible_mounts', [])
     values = []

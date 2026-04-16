@@ -19,6 +19,8 @@
         host_fqdn as presenter_host_fqdn,
         host_gathered_iso8601 as presenter_host_gathered_iso8601,
         host_groups as presenter_host_groups,
+        host_general_rows as presenter_host_general_rows,
+        host_hardware_rows as presenter_host_hardware_rows,
         host_interface_count as presenter_host_interface_count,
         host_interface_details as presenter_host_interface_details,
         host_ipv4_network_rows as presenter_host_ipv4_network_rows,
@@ -698,14 +700,26 @@ def static_asset_data_uri(data_dir, *parts):
 ## Detailed host information blocks
 ##
 
+<%def name="render_detail_rows(rows)">
+  % for row in rows:
+    <tr>
+      <th>${row['label']}</th>
+      <td>
+        % if row.get('link'):
+          <a href="${row['link']}">${row['value']}</a>
+        % else:
+          ${row['value']}
+        % endif
+      </td>
+    </tr>
+  % endfor
+</%def>
+
 <%def name="host_general(host, collapsed_class)">
   <h4 class="toggle-collapse ${collapsed_class}">General</h4>
   <div class="collapsable ${collapsed_class}">
   <table>
-    <tr><th>Node name</th><td>${jsonxs(host, 'ansible_facts.ansible_nodename', default='')}</td></tr>
-    <tr><th>Form factor</th><td>${jsonxs(host, 'ansible_facts.ansible_form_factor',  default='')}</td></tr>
-    <tr><th>Virtualization role</th><td>${jsonxs(host, 'ansible_facts.ansible_virtualization_role',  default='')}</td></tr>
-    <tr><th>Virtualization type</th><td>${jsonxs(host, 'ansible_facts.ansible_virtualization_type',  default='')}</td></tr>
+    ${render_detail_rows(presenter_host_general_rows(host))}
   </table>
   </div>
 </%def>
@@ -796,23 +810,7 @@ def static_asset_data_uri(data_dir, *parts):
   <h4 class="toggle-collapse ${collapsed_class}">Hardware</h4>
   <div class="collapsable ${collapsed_class}">
   <table>
-    <tr><th>Vendor</th><td>${jsonxs(host, 'ansible_facts.ansible_system_vendor',  default='')}</td></tr>
-    <tr><th>Product name</th><td>${jsonxs(host, 'ansible_facts.ansible_product_name',  default='')}</td></tr>
-    <tr><th>Product serial</th><td>${jsonxs(host, 'ansible_facts.ansible_product_serial',  default='')}</td></tr>
-    <tr><th>Architecture</th><td>${jsonxs(host, 'ansible_facts.ansible_architecture',  default='')}</td></tr>
-    <tr><th>Form factor</th><td>${jsonxs(host, 'ansible_facts.ansible_form_factor',  default='')}</td></tr>
-    <tr><th>Virtualization role</th><td>${jsonxs(host, 'ansible_facts.ansible_virtualization_role',  default='')}</td></tr>
-    <tr><th>Virtualization type</th><td>${jsonxs(host, 'ansible_facts.ansible_virtualization_type',  default='')}</td></tr>
-    <tr><th>Machine</th><td>${jsonxs(host, 'ansible_facts.ansible_machine',  default='')}</td></tr>
-    <tr><th>Processor type</th><td><a href="https://www.cpubenchmark.net/cpu.php?cpu=${jsonxs(host, 'ansible_facts.ansible_processor[-1]',  default='')}">${jsonxs(host, 'ansible_facts.ansible_processor[-1]',  default='')}</a></td></tr>
-    <tr><th>Processor count</th><td>${jsonxs(host, 'ansible_facts.ansible_processor_count',  default='')}</td></tr>
-    <tr><th>Processor cores</th><td>${jsonxs(host, 'ansible_facts.ansible_processor_cores',  default='')}</td></tr>
-    <tr><th>Processor threads per core</th><td>${jsonxs(host, 'ansible_facts.ansible_processor_threads_per_core',  default='')}</td></tr>
-    <tr><th>Processor virtual CPUs</th><td>${jsonxs(host, 'ansible_facts.ansible_processor_vcpus',  default='')}</td></tr>
-    <tr><th>Mem total mb</th><td>${jsonxs(host, 'ansible_facts.ansible_memtotal_mb',  default='')}</td></tr>
-    <tr><th>Mem free mb</th><td>${jsonxs(host, 'ansible_facts.ansible_memfree_mb',  default='')}</td></tr>
-    <tr><th>Swap total mb</th><td>${jsonxs(host, 'ansible_facts.ansible_swaptotal_mb',  default='')}</td></tr>
-    <tr><th>Swap free mb</th><td>${jsonxs(host, 'ansible_facts.ansible_swapfree_mb',  default='')}</td></tr>
+    ${render_detail_rows(presenter_host_hardware_rows(host))}
   </table>
   </div>
 </%def>

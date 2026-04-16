@@ -25,7 +25,9 @@ from ansiblecmdb_ng.presenter import (
     host_fqdn,
     host_all_ipv4,
     host_gathered_iso8601,
+    host_general_rows,
     host_groups,
+    host_hardware_rows,
     host_interface_count,
     host_interface_details,
     host_ipv4_network_rows,
@@ -538,6 +540,50 @@ class UtilityTestCase(unittest.TestCase):
                 {"name": "Unknown", "details": {"mtu": 9000}},
             ],
         )
+
+    def testPresenterBuildsGeneralAndHardwareRows(self):
+        host = {
+            "ansible_facts": {
+                "ansible_nodename": "db01",
+                "ansible_form_factor": "Rack Mount Chassis",
+                "ansible_virtualization_role": "guest",
+                "ansible_virtualization_type": "kvm",
+                "ansible_system_vendor": "Dell Inc.",
+                "ansible_product_name": "PowerEdge",
+                "ansible_product_serial": "XYZ123",
+                "ansible_architecture": "x86_64",
+                "ansible_machine": "x86_64",
+                "ansible_processor": ["0", "Intel Xeon"],
+                "ansible_processor_count": 2,
+                "ansible_processor_cores": 8,
+                "ansible_processor_threads_per_core": 2,
+                "ansible_processor_vcpus": 16,
+                "ansible_memtotal_mb": 32768,
+                "ansible_memfree_mb": 4096,
+                "ansible_swaptotal_mb": 2048,
+                "ansible_swapfree_mb": 1024,
+            }
+        }
+        self.assertEqual(
+            host_general_rows(host),
+            [
+                {"label": "Node name", "value": "db01"},
+                {"label": "Form factor", "value": "Rack Mount Chassis"},
+                {"label": "Virtualization role", "value": "guest"},
+                {"label": "Virtualization type", "value": "kvm"},
+            ],
+        )
+        hardware_rows = host_hardware_rows(host)
+        self.assertEqual(hardware_rows[0], {"label": "Vendor", "value": "Dell Inc."})
+        self.assertEqual(
+            hardware_rows[8],
+            {
+                "label": "Processor type",
+                "value": "Intel Xeon",
+                "link": "https://www.cpubenchmark.net/cpu.php?cpu=Intel Xeon",
+            },
+        )
+        self.assertEqual(hardware_rows[-1], {"label": "Swap free mb", "value": 1024})
 
     def testParseExcludeVarsSupportsCommaSeparatedList(self):
         self.assertEqual(

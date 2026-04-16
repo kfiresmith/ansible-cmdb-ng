@@ -1085,6 +1085,9 @@ class RenderTestCase(unittest.TestCase):
         self.assertIn("#host_overview thead th:first-child,", output)
         self.assertIn("position: sticky;", output)
         self.assertIn("box-shadow: 12px 0 18px rgba(4, 30, 66, 0.06);", output)
+        self.assertIn("font-size: 1.02rem;", output)
+        self.assertIn("font-weight: 700;", output)
+        self.assertIn("#host_overview tbody td:first-child a {", output)
         self.assertIn('content: "↕";', output)
         self.assertIn('content: "↗";', output)
 

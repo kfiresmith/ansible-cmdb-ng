@@ -580,6 +580,8 @@ Audit status:
 - the host overview now keeps the leftmost hostname column visible while the
   rest of the table scrolls horizontally, which makes the all-columns view much
   easier to read
+- the sticky hostname column now uses slightly larger, bolder typography so it
+  reads more clearly as the key identifying field while scanning wide tables
 - the overview table no longer depends on the old sort-arrow image assets for
   its sort and filter affordances; those cues now come from CSS-native glyphs
 - `test/test.py` now checks for the WHOI palette variables, approved font stack,

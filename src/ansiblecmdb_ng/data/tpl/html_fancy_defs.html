@@ -480,6 +480,10 @@ def static_asset_text(data_dir, *parts):
         z-index: 2;
         background: rgba(255, 255, 255, 0.98);
         box-shadow: 12px 0 18px rgba(4, 30, 66, 0.04);
+        color: var(--whoi-navy);
+        font-size: 1.02rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
       }
 
       #host_overview tbody tr:nth-child(even) td:first-child {
@@ -492,6 +496,11 @@ def static_asset_text(data_dir, *parts):
 
       #host_overview tbody a {
         color: var(--whoi-blue);
+      }
+
+      #host_overview tbody td:first-child a {
+        color: inherit;
+        font-weight: inherit;
       }
 
       #host_overview_tbl_filter {

@@ -6,8 +6,30 @@ def _name(host):
     return host.get('name', '')
 
 
-def _distribution(host):
+def host_main_ip(host):
     facts = _facts(host)
+    if facts.get('ansible_os_family', '') == 'Windows':
+        ipv4_addresses = [ip for ip in facts.get('ansible_ip_addresses', []) if ':' not in ip]
+        if ipv4_addresses:
+            return ipv4_addresses[0]
+        return ''
+    return facts.get('ansible_default_ipv4', {}).get('address', '')
+
+
+def host_all_ipv4(host):
+    facts = _facts(host)
+    if facts.get('ansible_os_family', '') == 'Windows':
+        return [ip for ip in facts.get('ansible_ip_addresses', []) if ':' not in ip]
+    return facts.get('ansible_all_ipv4_addresses', [])
+
+
+def host_os(host):
+    facts = _facts(host)
+    if facts.get('ansible_distribution', '') == 'OpenBSD':
+        return '{0} {1}'.format(
+            facts.get('ansible_distribution', ''),
+            facts.get('ansible_distribution_release', ''),
+        ).strip()
     return '{0} {1}'.format(
         facts.get('ansible_distribution', ''),
         facts.get('ansible_distribution_version', ''),
@@ -18,10 +40,11 @@ def _default_ipv4_value(host, key):
     return _facts(host).get('ansible_default_ipv4', {}).get(key, '')
 
 
-def _architecture(host):
+def host_architecture(host, separator='/'):
     facts = _facts(host)
-    return '{0}/{1}'.format(
+    return '{0}{1}{2}'.format(
         facts.get('ansible_architecture', 'Unk'),
+        separator,
         facts.get('ansible_userspace_architecture', 'Unk'),
     )
 
@@ -35,19 +58,38 @@ def _memory_gb(host, key_path):
     return '%0.0fg' % (int(value) / 1000.0)
 
 
-def _processor_count(host):
+def host_processor_count(host):
     return str(_facts(host).get('ansible_processor_count', 0))
 
 
-def _virtualization(host):
+def host_virtualization(host, separator='/', default='Unk'):
     facts = _facts(host)
-    return '{0}/{1}'.format(
-        facts.get('ansible_virtualization_type', 'Unk'),
-        facts.get('ansible_virtualization_role', 'Unk'),
+    return '{0}{1}{2}'.format(
+        facts.get('ansible_virtualization_type', default),
+        separator,
+        facts.get('ansible_virtualization_role', default),
     )
 
 
-def _disk_avail(host):
+def host_cpu_type(host):
+    cpu_type = _facts(host).get('ansible_processor', 0)
+    if isinstance(cpu_type, list) and cpu_type:
+        return cpu_type[-1]
+    return ''
+
+
+def host_vcpus(host):
+    facts = _facts(host)
+    if facts.get('ansible_distribution', '') == 'OpenBSD':
+        return '0'
+    return str(facts.get('ansible_processor_vcpus', facts.get('ansible_processor_cores', 0)))
+
+
+def host_ram_gib(host, decimals=1):
+    return ('%0.' + str(decimals) + 'f') % (int(_facts(host).get('ansible_memtotal_mb', 0)) / 1024.0)
+
+
+def host_disk_avail(host):
     mounts = _facts(host).get('ansible_mounts', [])
     values = []
     for mount in mounts:
@@ -60,15 +102,15 @@ def _disk_avail(host):
 def summary_columns(include_mac=False):
     columns = [
         {'title': 'Name', 'id': 'name', 'visible': True, 'field': _name},
-        {'title': 'OS', 'id': 'os', 'visible': True, 'field': _distribution},
-        {'title': 'IP', 'id': 'ip', 'visible': True, 'field': lambda h: _default_ipv4_value(h, 'address')},
-        {'title': 'Arch', 'id': 'arch', 'visible': True, 'field': _architecture},
+        {'title': 'OS', 'id': 'os', 'visible': True, 'field': host_os},
+        {'title': 'IP', 'id': 'ip', 'visible': True, 'field': host_main_ip},
+        {'title': 'Arch', 'id': 'arch', 'visible': True, 'field': lambda h: host_architecture(h, separator='/')},
         {'title': 'Mem', 'id': 'mem', 'visible': True, 'field': lambda h: _memory_gb(h, ('ansible_memtotal_mb',))},
         {'title': 'MemFree', 'id': 'memfree', 'visible': True, 'field': lambda h: _memory_gb(h, ('ansible_memfree_mb',))},
         {'title': 'MemUsed', 'id': 'memused', 'visible': True, 'field': lambda h: _memory_gb(h, ('ansible_memory_mb', 'real', 'used'))},
-        {'title': 'CPUs', 'id': 'cpus', 'visible': True, 'field': _processor_count},
-        {'title': 'Virt', 'id': 'virt', 'visible': True, 'field': _virtualization},
-        {'title': 'Disk avail', 'id': 'disk_avail', 'visible': True, 'field': _disk_avail},
+        {'title': 'CPUs', 'id': 'cpus', 'visible': True, 'field': host_processor_count},
+        {'title': 'Virt', 'id': 'virt', 'visible': True, 'field': lambda h: host_virtualization(h, separator='/', default='Unk')},
+        {'title': 'Disk avail', 'id': 'disk_avail', 'visible': True, 'field': host_disk_avail},
     ]
     if include_mac:
         columns.insert(3, {'title': 'Mac', 'id': 'mac', 'visible': True, 'field': lambda h: _default_ipv4_value(h, 'macaddress')})

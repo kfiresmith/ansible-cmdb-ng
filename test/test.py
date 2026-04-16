@@ -14,7 +14,15 @@ ROOT_DIR = TEST_DIR.parent
 import ansiblecmdb_ng
 from ansiblecmdb_ng.cli import load_exclude_vars_file, parse_exclude_vars, resolve_exclude_vars
 from ansiblecmdb_ng.parser import HostsParser
-from ansiblecmdb_ng.presenter import column_values, select_columns, summary_columns
+from ansiblecmdb_ng.presenter import (
+    column_values,
+    host_all_ipv4,
+    host_main_ip,
+    host_os,
+    host_vcpus,
+    select_columns,
+    summary_columns,
+)
 from ansiblecmdb_ng.render import Render
 from ansiblecmdb_ng.util import MERGE_RULES, deepupdate
 from ansiblecmdb_ng.version import get_build_version, get_source_version
@@ -306,6 +314,26 @@ class UtilityTestCase(unittest.TestCase):
             select_columns(summary_columns(), ["name", "os", "disk_avail"]),
         )
         self.assertEqual(values, ["partial.local", "Debian 12", ""])
+
+    def testPresenterUsesWindowsIPv4Fallback(self):
+        host = {
+            "ansible_facts": {
+                "ansible_os_family": "Windows",
+                "ansible_ip_addresses": ["fe80::1", "10.20.30.40"],
+            }
+        }
+        self.assertEqual(host_main_ip(host), "10.20.30.40")
+        self.assertEqual(host_all_ipv4(host), ["10.20.30.40"])
+
+    def testPresenterUsesOpenbsdReleaseForOsAndZeroVcpus(self):
+        host = {
+            "ansible_facts": {
+                "ansible_distribution": "OpenBSD",
+                "ansible_distribution_release": "7.5",
+            }
+        }
+        self.assertEqual(host_os(host), "OpenBSD 7.5")
+        self.assertEqual(host_vcpus(host), "0")
 
     def testParseExcludeVarsSupportsCommaSeparatedList(self):
         self.assertEqual(

@@ -1,6 +1,7 @@
 <%
 import datetime
 %>\
+<%! from ansiblecmdb_ng.presenter import host_all_ipv4, host_main_ip %>\
 <%def name="r_list(l, depth=None)"><%
   if depth is None:
     depth = 0
@@ -27,44 +28,6 @@ import datetime
     else:
       t += "{0}\n".format(v)
   return t
-%></%def>\
-<%def name="col_main_ip(host)"><%
-    default_ipv4 = ''
-    if host['ansible_facts'].get('ansible_os_family', '') == 'Windows':
-      ipv4_addresses = [ip for ip in host['ansible_facts'].get('ansible_ip_addresses', []) if ':' not in ip]
-      if ipv4_addresses:
-        default_ipv4 = ipv4_addresses[0]
-    else:
-      default_ipv4 = host['ansible_facts'].get('ansible_default_ipv4', {}).get('address', '')
-    return default_ipv4
-%></%def>\
-<%def name="col_os(host)"><%
-    if host['ansible_facts'].get('ansible_distribution', '') in ["OpenBSD"]:
-      return host['ansible_facts'].get('ansible_distribution', '') + " " + host['ansible_facts'].get('ansible_distribution_release', '')
-    else:
-      return host['ansible_facts'].get('ansible_distribution', '') + " " +  host['ansible_facts'].get('ansible_distribution_version', '')
-    endif
-%></%def>\
-<%def name="col_arch(host)"><%
-    return host['ansible_facts'].get('ansible_architecture', '') + " / " + host['ansible_facts'].get('ansible_userspace_architecture', '')
-%></%def>\
-<%def name="col_virt(host)"><%
-    return host['ansible_facts'].get('ansible_virtualization_type', '?') + " / " + host['ansible_facts'].get('ansible_virtualization_role', '?')
-%></%def>\
-<%def name="col_cpu_type(host)"><%
-    cpu_type = host['ansible_facts'].get('ansible_processor', 0)
-    if isinstance(cpu_type, list):
-      return cpu_type[-1]
-    endif
-%></%def>\
-<%def name="col_vcpus(host)"><%
-   return host['ansible_facts'].get('ansible_processor_vcpus', host['ansible_facts'].get('ansible_processor_cores', 0))
-%></%def>\
-<%def name="col_ram(host)"><%
-    return '%0.0f' % ((int(host['ansible_facts'].get('ansible_memtotal_mb', 0)) / 1024.0))
-%></%def>\
-<%def name="col_disk(host)"><%
-  return ', '.join(['{0:0.1f}g'.format(i['size_available']/1048576000) for i in host['ansible_facts'].get('ansible_mounts', []) if 'size_available' in i and i['size_available'] > 1])
 %></%def>
 ${"#"} <a name="host_overview"></a> Host overview
 
@@ -142,9 +105,9 @@ ${"###"} Network
 * **Hostname**: ${host['ansible_facts'].get('ansible_hostname', '')}
 * **Domain**: ${host['ansible_facts'].get('ansible_domain', '')}
 * **FQDN**: ${host['ansible_facts'].get('ansible_fqdn', '')}
-* **Main IP**: ${col_main_ip(host)}
+* **Main IP**: ${host_main_ip(host)}
 * **All IPv4**:
-% for ipv4 in host['ansible_facts'].get('ansible_all_ipv4_addresses', []):
+% for ipv4 in host_all_ipv4(host):
     - ${ipv4}
 % endfor
 

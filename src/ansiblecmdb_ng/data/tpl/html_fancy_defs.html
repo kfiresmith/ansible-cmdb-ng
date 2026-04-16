@@ -6,6 +6,16 @@
 <%! import os %>
 <%! import socket %>
 <%! import getpass %>
+<%! from ansiblecmdb_ng.presenter import (
+        host_all_ipv4 as presenter_host_all_ipv4,
+        host_architecture as presenter_host_architecture,
+        host_cpu_type as presenter_host_cpu_type,
+        host_main_ip as presenter_host_main_ip,
+        host_os as presenter_host_os,
+        host_ram_gib as presenter_host_ram_gib,
+        host_vcpus as presenter_host_vcpus,
+        host_virtualization as presenter_host_virtualization,
+    ) %>
 <%! from ansiblecmdb_ng.util import to_bool %>
 <%! from mako.template import Template %>
 
@@ -559,26 +569,11 @@ def static_asset_data_uri(data_dir, *parts):
 </%def>
 
 <%def name="col_main_ip(host, **kwargs)">
-  <%
-    default_ipv4 = ''
-    if jsonxs(host, 'ansible_facts.ansible_os_family', default='') == 'Windows':
-      ipv4_addresses = [ip for ip in jsonxs(host, 'ansible_facts.ansible_ip_addresses', default=[]) if ':' not in ip]
-      if ipv4_addresses:
-        default_ipv4 = ipv4_addresses[0]
-    else:
-      default_ipv4 = jsonxs(host, 'ansible_facts.ansible_default_ipv4.address', default='')
-  %>
-  ${default_ipv4}
+  ${presenter_host_main_ip(host)}
 </%def>
 
 <%def name="col_all_ip4(host, **kwargs)">
-  <%
-    if jsonxs(host, 'ansible_facts.ansible_os_family', default='') == 'Windows':
-      ipv4_addresses = [ip for ip in jsonxs(host, 'ansible_facts.ansible_ip_addresses', default=[]) if ':' not in ip]
-    else:
-      ipv4_addresses = jsonxs(host, 'ansible_facts.ansible_all_ipv4_addresses', default=[])
-  %>
-  ${'<br>'.join(ipv4_addresses)}
+  ${'<br>'.join(presenter_host_all_ipv4(host))}
 </%def>
 
 <%def name="col_all_ip6(host, **kwargs)">
@@ -586,11 +581,7 @@ def static_asset_data_uri(data_dir, *parts):
 </%def>
 
 <%def name="col_os(host, **kwargs)">
-  % if jsonxs(host, 'ansible_facts.ansible_distribution', default='') in ["OpenBSD"]:
-    ${jsonxs(host, 'ansible_facts.ansible_distribution', default='')} ${jsonxs(host, 'ansible_facts.ansible_distribution_release', default='')}
-  % else:
-    ${jsonxs(host, 'ansible_facts.ansible_distribution', default='')} ${jsonxs(host, 'ansible_facts.ansible_distribution_version', default='')}
-  % endif
+  ${presenter_host_os(host)}
 </%def>
 
 <%def name="col_kernel(host, **kwargs)">
@@ -598,30 +589,26 @@ def static_asset_data_uri(data_dir, *parts):
 </%def>
 
 <%def name="col_arch(host, **kwargs)">
-  ${jsonxs(host, 'ansible_facts.ansible_architecture', default='')} / ${jsonxs(host, 'ansible_facts.ansible_userspace_architecture', default='')}
+  ${presenter_host_architecture(host, separator=' / ')}
 </%def>
 
 <%def name="col_virt(host, **kwargs)">
-  ${jsonxs(host, 'ansible_facts.ansible_virtualization_type', default='?')} / ${jsonxs(host, 'ansible_facts.ansible_virtualization_role', default='?')}
+  ${presenter_host_virtualization(host, separator=' / ', default='?')}
 </%def>
 
 <%def name="col_cpu_type(host, **kwargs)">
-  <% cpu_type = jsonxs(host, 'ansible_facts.ansible_processor', default=0)%>
-  % if isinstance(cpu_type, list) and len(cpu_type) > 0:
-    <a href="https://www.cpubenchmark.net/cpu.php?cpu=${ cpu_type[-1] }">${ cpu_type[-1] }</a>
+  <% cpu_type = presenter_host_cpu_type(host) %>
+  % if cpu_type:
+    <a href="https://www.cpubenchmark.net/cpu.php?cpu=${ cpu_type }">${ cpu_type }</a>
   % endif
 </%def>
 
 <%def name="col_vcpus(host, **kwargs)">
-  % if jsonxs(host, 'ansible_facts.ansible_distribution', default='') in ["OpenBSD"]:
-    0
-  % else:
-    ${jsonxs(host, 'ansible_facts.ansible_processor_vcpus', default=jsonxs(host, 'ansible_facts.ansible_processor_cores', default=0))}
-  % endif
+  ${presenter_host_vcpus(host)}
 </%def>
 
 <%def name="col_ram(host, **kwargs)">
-  ${'%0.1f' % ((int(jsonxs(host, 'ansible_facts.ansible_memtotal_mb', default=0)) / 1024.0))}
+  ${presenter_host_ram_gib(host, decimals=1)}
 </%def>
 
 <%def name="col_mem_usage(host, **kwargs)">

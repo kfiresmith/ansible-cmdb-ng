@@ -41,7 +41,7 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 36 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 38 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -271,6 +271,9 @@ Audit status:
 - `sql.tpl` now tolerates mount entries that omit `mount` or `size_available`
 - `csv.tpl` and `txt_table.tpl` now use self-contained column extractors instead
   of relying on a leaked outer `host` variable
+- `markdown.tpl` now uses shared presenter helpers for primary IP selection and
+  IPv4 list rendering, which makes its Windows behavior consistent with the
+  HTML outputs
 - `test/test.py` now exercises sparse-fact rendering across:
   - `markdown`
   - `html_fancy`
@@ -336,10 +339,16 @@ Audit status:
   - column selection
   - row extraction
   - text-table width calculation
+- the presenter layer now also centralizes shared host summary value logic for:
+  - Windows-aware primary and all-IPv4 selection
+  - OpenBSD-aware OS labels
+  - shared architecture, virtualization, vCPU, and RAM display helpers
 - `csv.tpl` and `txt_table.tpl` now delegate their repeated summary-column
   extraction logic to that presenter layer
+- `markdown.tpl` and `html_fancy_defs.html` now reuse that presenter logic
+  instead of carrying their own copies of the same host-summary rules
 - `test/test.py` now covers presenter column selection and sparse-host value
-  extraction directly
+  extraction directly, plus Windows/OpenBSD presenter edge cases
 
 What is still incomplete:
 

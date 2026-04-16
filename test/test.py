@@ -938,8 +938,10 @@ class RenderTestCase(unittest.TestCase):
         if isinstance(output, bytes):
             output = output.decode("utf8")
         self.assertNotIn("file://", output)
-        self.assertIn("data:image/png;base64,", output)
         self.assertIn("/*! jQuery v1.10.2", output)
+        self.assertNotIn("sort_both.png", output)
+        self.assertNotIn("sort_desc.png", output)
+        self.assertNotIn("sort_asc.png", output)
 
     def testHtmlFancyIncludesWhoiBrandStyles(self):
         renderer = Render("html_fancy", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])
@@ -970,6 +972,8 @@ class RenderTestCase(unittest.TestCase):
         self.assertIn("linear-gradient(135deg, rgba(0, 169, 224, 0.18), transparent 28%)", output)
         self.assertIn("border-radius: 999px;", output)
         self.assertIn("rgba(255, 255, 255, 0.78) 25%, transparent 25%", output)
+        self.assertIn('content: "↕";', output)
+        self.assertIn('content: "↗";', output)
 
     def testMarkdownSplitRespectsOutputDirParam(self):
         renderer = Render("markdown_split", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])

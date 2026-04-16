@@ -23,7 +23,7 @@ durable place that shows both what is already done and what still needs work.
 | `P2` | [Split CLI from library code cleanly](#split-cli-from-library-code-cleanly) | Completed |
 | `P2` | [Remove Python 2 support and compatibility baggage](#remove-python-2-support-and-compatibility-baggage) | Completed |
 | `P2` | [Clean up docs and release workflow](#clean-up-docs-and-release-workflow) | Completed |
-| `P2` | [Align HTML templates with WHOI brand kit](#align-html-templates-with-whoi-brand-kit) | Partially completed |
+| `P2` | [Align HTML templates with WHOI brand kit](#align-html-templates-with-whoi-brand-kit) | Completed |
 | `Phase A` | [Build a normalized export foundation](#phase-a-normalized-export-foundation) | Not started |
 | `Phase B` | [Introduce a pluggable sink layer](#phase-b-pluggable-sink-layer) | Not started |
 | `Phase C` | [Add a PostgreSQL writer](#phase-c-postgresql-writer) | Not started |
@@ -32,9 +32,10 @@ durable place that shows both what is already done and what still needs work.
 
 ## Current Focus
 
-- the WHOI HTML branding pass now that the P1 partials are wrapped
-- deciding how far to push branding into static assets versus template CSS alone
 - the longer-term PostgreSQL and Django architecture
+- deciding how to phase the normalized export and direct PostgreSQL write work
+- preparing for the eventual Django-facing data model without jumping into
+  Phase D prematurely
 
 ## Current Verification Baseline
 
@@ -511,7 +512,7 @@ Result:
 
 #### Align HTML templates with WHOI brand kit
 
-Status: Partially completed
+Status: Completed
 
 Goal:
 
@@ -550,6 +551,8 @@ Audit status:
   - striped overview rows for scanability
   - more polished search/filter pill styling and focus treatment
   - mobile-friendly search input sizing
+- the overview table no longer depends on the old sort-arrow image assets for
+  its sort and filter affordances; those cues now come from CSS-native glyphs
 - `test/test.py` now checks for the WHOI palette variables, approved font stack,
   the responsive branded CSS block, and newer WHOI-style ergonomic CSS markers
   in rendered HTML output
@@ -567,13 +570,11 @@ Planned scope:
 - prefer implementation against concrete local BrandKit files rather than
   guessing colors or typography
 
-What is still incomplete:
+Follow-up:
 
-- the current pass is template-CSS-only and does not yet refresh related static
-  image assets or branding-specific imagery
-- the broader HTML visual system still needs a follow-through pass on
-  static assets beyond CSS and any further non-logo visual refinement that
-  still feels appropriate for a general-release public project
+- the current pass remains intentionally non-logo and mostly CSS-first
+- any further refinement here is optional polish, not blocked brand-adoption
+  work
 
 ## GitHub Backlog Triage
 

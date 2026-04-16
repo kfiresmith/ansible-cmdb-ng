@@ -1,7 +1,6 @@
 ## -*- coding: utf-8 -*-
 
 <%! from jsonxs import jsonxs %>
-<%! import base64 %>
 <%! import datetime %>
 <%! import os %>
 <%! import socket %>
@@ -54,20 +53,6 @@ def static_asset_path(data_dir, *parts):
 def static_asset_text(data_dir, *parts):
     with open(static_asset_path(data_dir, *parts), "r", encoding="utf8") as fh:
         return fh.read()
-
-
-def static_asset_data_uri(data_dir, *parts):
-    suffix = os.path.splitext(parts[-1])[1].lower()
-    mime = {
-        ".png": "image/png",
-        ".jpg": "image/jpeg",
-        ".jpeg": "image/jpeg",
-        ".gif": "image/gif",
-        ".svg": "image/svg+xml",
-    }.get(suffix, "application/octet-stream")
-    with open(static_asset_path(data_dir, *parts), "rb") as fh:
-        encoded = base64.b64encode(fh.read()).decode("ascii")
-    return "data:{};base64,{}".format(mime, encoded)
 %>
 
 
@@ -436,23 +421,33 @@ def static_asset_data_uri(data_dir, *parts):
       }
 
       #host_overview thead th {
+        position: relative;
         text-align: left;
         color: var(--whoi-navy);
-        padding: 16px 0px 10px 16px;
+        padding: 16px 28px 10px 16px;
         border-bottom: 2px solid rgba(0, 105, 177, 0.18);
         font-weight: 700;
         cursor: pointer;
-        background-repeat: no-repeat;
-        background-position: center right;
-        background-image: url("${static_asset_data_uri(data_dir, 'images', 'sort_both.png') if inline_local_assets else res_url + '/images/sort_both.png'}");
       }
 
-      #host_overview thead th.sorting_desc {
-        background-image: url("${static_asset_data_uri(data_dir, 'images', 'sort_desc.png') if inline_local_assets else res_url + '/images/sort_desc.png'}");
+      #host_overview thead th::after {
+        content: "↕";
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 0.9rem;
+        color: rgba(0, 105, 177, 0.48);
       }
 
-      #host_overview thead th.sorting_asc {
-        background-image: url("${static_asset_data_uri(data_dir, 'images', 'sort_asc.png') if inline_local_assets else res_url + '/images/sort_asc.png'}");
+      #host_overview thead th.sorting_desc::after {
+        content: "↓";
+        color: var(--whoi-blue);
+      }
+
+      #host_overview thead th.sorting_asc::after {
+        content: "↑";
+        color: var(--whoi-blue);
       }
 
       #host_overview tbody td {
@@ -492,12 +487,20 @@ def static_asset_data_uri(data_dir, *parts):
       }
 
       #host_overview_tbl_filter #filter_link a {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         color: var(--whoi-navy);
-        background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoUlEQVR4Xu2TIQ6EMBBF/+4dOUBFBYoboBHoBsuRUCgcnpDg3/Y7ICQVK3ebvPxJ30xH9QXom/PO/PoDAjSOY8pwIwFFr2EYUobjONj33bjGd3Ylr77v2bYNp7Hwhifs3HOeUdu2LMuCE1DXdedtl612cJ1R0zRM04TT1HVNjPERO/ecZxRCSBnmeWZdV+Ma39mVvABVVZUy3EhA0f//gvQB4y08WIiD/goAAAAASUVORK5CYII=) no-repeat left center;
-        padding: 5px 12px 5px 25px;
+        padding: 5px 12px;
         border: 1px solid rgba(0, 105, 177, 0.12);
         border-radius: 999px;
         background-color: rgba(0, 169, 224, 0.06);
+      }
+
+      #host_overview_tbl_filter #filter_link a::before {
+        content: "↗";
+        font-size: 0.9rem;
+        color: var(--whoi-blue);
       }
 
       #host_overview_tbl_info {

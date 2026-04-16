@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import os
 from pathlib import Path
 
 from setuptools import find_packages, setup
@@ -20,7 +21,10 @@ def normalize_version(version):
 
 setup(
     name="ansible-cmdb-ng",
-    version=normalize_version(read_text("src/ansiblecmdb_ng/data/VERSION").strip()),
+    version=normalize_version(
+        os.environ.get("ANSIBLE_CMDB_NG_BUILD_VERSION")
+        or read_text("src/ansiblecmdb_ng/data/VERSION").strip()
+    ),
     license="GPLv3",
     description="Generate CMDB-style reports from Ansible fact gathering output",
     long_description=read_text("README.md"),

@@ -2,9 +2,36 @@
 
 Generated from a local code review of this checkout plus a pass across the public GitHub issue and PR backlog for `fboender/ansible-cmdb` on 2026-04-15.
 
-Update: since this report was first written, issue `#232` has been addressed in
-the parser and issue `#230` now has an implementation path via the
-`--exclude-vars` CLI option.
+Audit update on 2026-04-16:
+
+- the original draft overstated how much core modernization work was still
+  undone
+- several P0/P1 items are already implemented in this checkout and should be
+  treated as completed, not future work
+- the remaining work is now concentrated in packaging cleanup, removal of
+  leftover Python 2 baggage, deeper template normalization, and the longer-term
+  Django/database architecture
+
+Completed in this checkout:
+
+- replace all `imp` usage
+- fix `--limit` parsing for comma and colon delimiters
+- fix parser handling of comments and `:vars` sections
+- sort most inventory and vars traversal for deterministic merges
+- fix split-output templates to honor `output_dir`
+- split CLI handling into `ansiblecmdb_ng.cli`
+
+Partially completed in this checkout:
+
+- packaging and installation modernization
+- test harness modernization
+- deep merge hardening
+- dynamic inventory support
+- partial-fact rendering robustness
+- `local_js=1` asset handling
+- template logic reduction
+- Python 2 baggage removal
+- docs and release workflow cleanup
 
 ## Scope
 
@@ -25,405 +52,360 @@ I reviewed the core code paths, packaging, templates, docs, and tests in this re
 Concrete local checks run:
 
 - `python3 --version` -> Python 3.12.3
-- `python3 -m compileall src` -> passes, but emits a regex `SyntaxWarning`
-- `python3 src/ansible-cmdb.py --version` -> fails immediately on `ModuleNotFoundError: No module named 'imp'`
-- `PYTHONPATH=lib:src python3 src/ansible-cmdb.py --version` -> still fails on removed stdlib module `imp`
-- `PYTHONPATH=lib:src python3 -m unittest discover -s test -p '*.py'` -> fails because `test/test.py` imports `imp`
+- `python3 src/ansible-cmdb-ng.py --version` -> works
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 19 tests pass
+- `python3 -m compileall src` -> still reports Python-2-only syntax in vendored
+  modules under `src/ansiblecmdb_ng/_vendor/` and a `SyntaxWarning` in
+  `jsonxs.py`
 
 ## Executive Summary
 
-The project is still very recoverable, but it is sitting at an awkward boundary between a Python 2/early Python 3 utility and a modern Python package.
+The project is in much better shape than the original draft suggested. The most
+urgent Python 3.12 breakages are already fixed, the CLI has already been split
+out, the parser has already picked up several important correctness fixes, and
+the current unit test suite passes on Python 3.12.
 
 The biggest maintainability problems are:
 
-1. Python 3.12 compatibility is currently broken.
-2. Packaging is legacy and brittle.
-3. Inventory parsing is only partially compatible with modern Ansible inventory behavior.
-4. The rendering layer contains brittle assumptions and user-visible bugs.
-5. The test suite is too small and currently broken on modern Python.
-6. The codebase mixes data acquisition, merge semantics, and presentation too tightly for an easy Django transition.
+1. Packaging is improved but still partly tied to legacy version and wrapper assumptions.
+2. Vendored Python-2-era compatibility code still exists and still shows up in `compileall`.
+3. Dynamic inventory support is better, but still centers on legacy script execution rather than a modern inventory API.
+4. The rendering layer still embeds a lot of normalization and business logic in Mako templates.
+5. The test suite is now runnable, but still small and still repo-layout-centric.
+6. The codebase still mixes data acquisition, merge semantics, and presentation too tightly for an easy Django transition.
 
 My recommendation is to treat this as a staged modernization:
 
-1. Restore a healthy Python 3.12+ baseline.
-2. Fix packaging and CLI installation behavior.
-3. Improve parser correctness and template robustness.
-4. Introduce a structured internal data model that can feed both static templates and a future Django app.
+1. Finish the partly completed packaging and Python-2-baggage cleanup.
+2. Harden the remaining parser, merge, and rendering edge cases.
+3. Introduce a structured internal data model that can feed both static templates and a future Django app.
 
 ## Priority Plan
 
 ### P0: Restore basic viability on modern Python
 
-These are the items I would do first because they block normal use, testing, and release work.
+Most of the original P0 blockers are already fixed. The remaining P0 work is
+mostly cleanup of legacy packaging and compatibility residue.
 
-#### 1. Replace all `imp` usage
+#### 1. Replace all `imp` usage [Completed]
 
-Confirmed breakage:
+Audit status:
 
-- `src/ansiblecmdb/render.py:2` imports `imp`
-- `src/ansiblecmdb/render.py:70` calls `imp.load_source`
-- `test/test.py:3` also imports `imp`
+- `src/ansiblecmdb_ng/render.py` now uses `importlib.machinery` and
+  `importlib.util`
+- `test/test.py` no longer imports `imp`
+- `python3 src/ansible-cmdb-ng.py --version` now works on Python 3.12
 
-On Python 3.12, that prevents startup and test execution.
+Result:
 
-Proposal:
+- the original `imp` blocker is gone in this checkout
+- issue `#259` and PR `#260` should no longer be treated as pending local work
 
-- replace `imp.load_source()` with `importlib.util` / `importlib.machinery`
-- remove `imp` from tests entirely
-- add CI coverage for Python 3.12 and 3.13
+Follow-up:
 
-GitHub alignment:
+- add CI coverage for Python 3.12 and 3.13 when CI is introduced
 
-- open issue: `#259`
-- open PR: `#260`
+#### 2. Modernize packaging and installation [Partially completed]
 
-Recommendation:
+Audit status:
 
-- merge or reimplement PR `#260`
-- do not leave this as a report-only item; it is the single clearest must-fix
+- `pyproject.toml` exists and uses `setuptools.build_meta`
+- `setup.py` now uses `setuptools`, package data, and `console_scripts`
+- docs now describe editable installs, wheel builds, and clean install testing
+- the installed CLI identity is now `ansible-cmdb-ng`
 
-#### 2. Modernize packaging and installation
+What is still not fully modernized:
 
-Current problems:
-
-- `setup.py` still uses `distutils.core` at `setup.py:5`
-- versioning comes from `src/ansiblecmdb/data/VERSION` at `setup.py:13-15`
-- the install path is built around `data_files` and a shell wrapper at `setup.py:45-56`
-- the wrapper script in `src/ansible-cmdb` tries to discover Python manually and assumes layouts that often do not hold in virtualenvs or symlinked installs
-
-This matches multiple open issues:
-
-- issue `#190`: wrapper breaks in pipsi/venv-style installs
-- issue `#251`: packaging/versioning breaks with newer Python packaging
-- issue `#261`: missing dependency / install layout problems inside containerized environments
-
-Proposal:
-
-- add `pyproject.toml`
-- move to `setuptools`-only packaging
-- install the CLI via `console_scripts`
-- stop relying on the shell wrapper for normal installs
-- keep package data inside the package instead of depending on `data_files`
-- move versioning to SCM-based tags or a single package metadata source
-
-GitHub alignment:
-
-- open PR `#191` is directionally correct: entry points instead of custom wrapper
-- open PR `#255` is directionally correct: PEP 517/518 support and packaging cleanup
-- open PR `#240` is a narrow wrapper fix, but the larger fix is to retire the wrapper for packaged installs
+- versioning still ultimately comes from `src/ansiblecmdb_ng/data/VERSION`
+- the repo-local wrapper `src/ansible-cmdb-ng` still exists
+- some workflows still assume that wrapper or direct checkout execution
+- container/install edge cases from `#251` and `#261` are improved but not fully retired as concerns
 
 Recommendation:
 
-- use `#191` and `#255` as the baseline
-- do not spend time polishing the wrapper as the primary delivery path
-- if the wrapper is kept for repo-local execution, keep it tiny and explicitly unsupported for packaged installs
+- treat packaging as follow-up cleanup, not greenfield work
+- keep `#191` and `#255` as useful references for any remaining cleanup
+- if the repo wrapper stays, keep it explicitly secondary to the installed
+  console script
 
-#### 3. Rebuild the test harness so it works on supported Python
+#### 3. Rebuild the test harness so it works on supported Python [Partially completed]
 
-Current problems:
+Audit status:
 
-- `test/test.py` imports `imp` at `test/test.py:3`
-- test execution depends on direct `sys.path` mutation at `test/test.py:6-7`
-- `test/test.sh` still hardcodes `python2`
-- there is no modern test runner or matrix
+- `test/test.py` no longer imports `imp`
+- `test/test.sh` now uses `python3`
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` passes
+- regression coverage exists for:
+  - `--limit` parsing
+  - comment handling in `:vars`
+  - dynamic inventory children
+  - exclude-vars loading
+  - split-template `output_dir`
+  - deep-update incompatible list overwrite
 
-Proposal:
+What is still missing:
 
-- standardize on `pytest` or at least modern `unittest` discovery
-- remove Python 2-only assumptions
-- run tests from installed package and editable install
-- split tests into parser, render, CLI, and packaging coverage
-
-Minimum new regression tests:
-
-- startup/version on Python 3.12+
-- `--limit` parsing with comma delimiters
-- `[group:vars]` parsing with comments and quoted content
-- dynamic inventory with children
-- split templates output directory behavior
-- template rendering with partial/missing facts
+- tests still mutate `sys.path`
+- there is still no CI matrix
+- installed-package tests are not yet part of the normal workflow
+- there is still no broader render regression coverage for partial facts
 
 ### P1: Fix correctness bugs in parsing and merging
 
-#### 4. Fix `--limit` parsing to support commas correctly
+#### 4. Fix `--limit` parsing to support commas correctly [Completed]
 
-Current code:
+Audit status:
 
-- `src/ansiblecmdb/ansible.py:67-87`
+- `src/ansiblecmdb_ng/ansible.py` now tokenizes `--limit` on both `,` and `:`
+- `test/test.py` covers mixed include/exclude parsing
 
-Observed behavior:
+Result:
 
-- `web,db` parses as a single include token
-- `web:db,!prod` parses incorrectly as `db,!prod`
+- the specific delimiter bug described in issue `#264` is fixed locally
 
-This directly matches issue `#264`.
+Remaining caution:
 
-Proposal:
+- this is still a simple homegrown parser, not a full reimplementation of
+  Ansible's host-pattern grammar
 
-- implement Ansible-compatible pattern tokenization for `,` and `:`
-- add tests for include and exclude combinations
-- avoid reimplementing the whole Ansible grammar if the Ansible API is adopted
+#### 5. Fix parser handling of comments and `:vars` sections [Completed]
 
-#### 5. Fix parser handling of comments and `:vars` sections
+Audit status:
 
-Current problems:
+- `HostsParser._parse_line_entry()` now treats `:vars` lines separately
+- `HostsParser.remove_comment_from_line()` preserves quoted strings while
+  stripping comments
+- `test/test.py` covers the `"don't"` comment case
 
-- `src/ansiblecmdb/parser.py:168-192` treats `[group:vars]` entries in a non-Ansible-compatible way
-- `src/ansiblecmdb/parser.py:190` calls `shlex.split()` on whole `:vars` lines
-- comments with quotes can blow up parsing; I reproduced this with a line containing `# don't`
+Result:
 
-This matches:
+- the `#232` parser bug should be treated as addressed in this checkout
+- PR `#214` is best treated as already reflected here rather than pending local work
 
-- issue `#232`
-- open PR `#214`
+#### 6. Stop using nondeterministic traversal order [Completed]
 
-Recommendation:
+Audit status:
 
-- merge or reimplement PR `#214`
-- add comment-stripping tests and quoted-string cases
+- inventory directory scans use `sorted(os.listdir(...))`
+- host vars and nested host-var files use sorted traversal
+- group vars sort `dirnames` and filenames during `os.walk`
+- fact-dir top-level file reads are sorted
 
-#### 6. Stop using nondeterministic traversal order
+Result:
 
-Current examples:
+- the main nondeterministic traversal hotspots called out in the original draft
+  are already fixed locally
 
-- `src/ansiblecmdb/ansible.py:119`
-- `src/ansiblecmdb/ansible.py:136`
-- `src/ansiblecmdb/ansible.py:171`
-- `src/ansiblecmdb/ansible.py:186`
-- `src/ansiblecmdb/ansible.py:241`
+Follow-up:
 
-Today the code uses `os.listdir()` / `os.walk()` order directly, so merge order depends on filesystem behavior. That is risky for:
+- add regression tests around precedence so the current deterministic behavior
+  stays locked in
 
-- host_vars precedence
-- group_vars precedence
-- multi-file inventory directories
-- reproducible outputs
+#### 7. Fix deep merge semantics [Partially completed]
 
-Proposal:
+Audit status:
 
-- sort all directory traversal explicitly
-- document precedence
-- add regression tests around inventory directory merge order
+- `deepupdate()` now overwrites incompatible scalar/dict targets when a later
+  source provides a list
+- `test/test.py` covers the scalar-to-list overwrite case
 
-This also matters for a future database ingest pipeline because deterministic ordering makes provenance and debugging much easier.
+What is still incomplete:
 
-#### 7. Fix deep merge semantics
-
-Current code:
-
-- `src/ansiblecmdb/util.py:13-50`
-
-Confirmed bug:
-
-- if a target key already holds a scalar or dict and a later source provides a list, `deepupdate()` calls `.extend()` blindly
-- I reproduced this locally; it raises `AttributeError`
-
-This lines up with issue `#210`.
-
-Proposal:
-
-- define explicit merge rules by type pair instead of assuming shape compatibility
-- treat incompatible types as overwrite, not `.extend()`
-- add tests for scalar/list, dict/list, list/set, and nested mismatches
-
-For Django-readiness, this merge policy should become explicit and testable, because later we will want provenance-aware merges rather than accidental structure coercion.
-
-#### 8. Improve dynamic inventory support
-
-Current problems:
-
-- `src/ansiblecmdb/ansible.py:308-312` executes dynamic inventory scripts directly; that depends on the script shebang and environment
-- `test/f_inventory/dyninv.py` starts with `#!/usr/bin/python`, which already breaks on systems without that path
-- `src/ansiblecmdb/parser.py:402-430` parses dynamic inventory groups but does not handle `children`
-
-I confirmed that `DynInvParser` preserves `marietta` and `5points` membership but does not propagate those hosts into parent group `atlanta`.
-
-Proposal:
-
-- stop treating "executable file" as the whole dynamic inventory story
-- prefer the Ansible Python API for inventory resolution when available
-- if the legacy path remains, extend the dynamic parser to honor `children`
-
-GitHub alignment:
-
-- issue `#154` YAML inventory
-- issue `#224` constructed inventory
-- open PR `#215` Ansible API inventory parsing
-- open PR `#204` YAML inventory via `ansible-inventory`
+- merge rules are still implicit rather than explicitly modeled
+- set/list mismatch handling is still uneven
+- provenance-aware merge behavior does not exist yet
 
 Recommendation:
 
-- long term: prefer the Ansible Python API over homegrown parsing
-- short term: fix direct parser gaps and stop relying on script executability as the only discriminator
+- keep this on the future-work list, but as hardening, not as an unfixed crash
+
+#### 8. Improve dynamic inventory support [Partially completed]
+
+Audit status:
+
+- `.py` dynamic inventory scripts are now run under `sys.executable` instead of
+  depending entirely on their shebang
+- `DynInvParser` now resolves `children` groups
+- `test/test.py` covers child-group propagation into parent group `atlanta`
+
+What is still incomplete:
+
+- inventory handling still centers on executable scripts
+- there is still no Ansible Python API integration
+- YAML inventory and constructed inventory support remain open roadmap items
+
+Recommendation:
+
+- treat `#154`, `#224`, and PR `#215` as still relevant for future work
 
 ### P1: Harden rendering and template behavior
 
-#### 9. Make the rendering layer robust to partial facts
+#### 9. Make the rendering layer robust to partial facts [Partially completed]
 
-Current code:
+Audit status:
 
-- `src/ansiblecmdb/data/tpl/html_fancy_defs.html:876-883` accesses `net['network']` directly once `'address' in net`
+- the specific `net['network']` access called out in the original report now
+  uses `net.get('network', '')`
+- that should remove the concrete `KeyError: 'network'` path that was cited for
+  issue `#257`
 
-That is almost certainly the root cause behind issue `#257`, where some VMware facts render partially and then fail with `KeyError: 'network'`.
+What is still incomplete:
 
-Proposal:
+- templates still do a lot of direct raw-fact access
+- there is still no normalization layer between collection and presentation
+- broader render regression coverage for sparse facts is still thin
 
-- never index optional fact keys directly in templates
-- move fact normalization into Python before render time
-- make templates consume a normalized view model instead of raw Ansible facts
+Recommendation:
 
-This is important for goal 2: the future Django app should not depend on Mako templates being the first place where data normalization happens.
+- keep the larger normalization work on the roadmap
 
-#### 10. Fix split-output templates to stop hardcoding `cmdb/`
+#### 10. Fix split-output templates to stop hardcoding `cmdb/` [Completed]
 
-Current code:
+Audit status:
 
-- `src/ansiblecmdb/data/tpl/html_fancy_split.py:10-11`
-- `src/ansiblecmdb/data/tpl/html_fancy_split.py:21`
-- `src/ansiblecmdb/data/tpl/html_fancy_split.py:29`
-- `src/ansiblecmdb/data/tpl/markdown_split.py` has the same pattern
+- `ansiblecmdb_ng.util.get_output_dir()` centralizes the parameter handling
+- `html_fancy_split.py` and `markdown_split.py` now honor `output_dir`
+- `test/test.py` verifies `markdown_split` writes into the requested directory
+- docs now describe `output_dir=<path>`
 
-The split templates ignore any destination argument and always write into `cmdb/`. This is a longstanding UX trap and likely tied to issue `#250`.
+Result:
 
-Proposal:
+- issue `#250` should no longer be treated as untouched local work
 
-- introduce an explicit output-dir parameter
-- stop interpreting extra positional arguments as fact dirs for split-template use cases
-- document split-output usage clearly
+#### 11. Fix `local_js=1` asset handling [Partially completed]
 
-#### 11. Fix `local_js=1` asset handling
+Audit status:
 
-Current code:
+- `html_fancy_split.py` now copies static assets into the output directory when
+  `local_js=1`
+- docs describe that split-output behavior
 
-- `src/ansiblecmdb/data/tpl/html_fancy.tpl:20-23`
-- related split templates do the same
+What is still incomplete:
 
-Using `file://` paths into the installed package makes the generated HTML non-portable. That matches issue `#202`.
+- single-file `html_fancy` still falls back to `file://` install-path assets when
+  `local_js=1`
+- issue `#202` is only partially addressed
 
-Proposal:
+#### 12. Reduce logic embedded in Mako templates [Partially completed]
 
-- copy JS/CSS/image assets into the output directory for split output
-- for single-file HTML, either inline minimal assets or emit a sibling asset directory
-- stop pointing generated artifacts back at the install path
+Audit status:
 
-#### 12. Reduce logic embedded in Mako templates
+- smaller template correctness fixes have landed:
+  - `html_fancy_defs.html` now uses `isinstance(k, str)`
+  - `html_fancy.tpl` now keeps `"Host overview"` consistent with the scroll JS
 
-The HTML templates are doing too much:
+What is still incomplete:
 
-- business logic
-- normalization
-- UI rendering
-- data extraction from raw nested facts
+- the templates still contain a large amount of business logic, data
+  extraction, and normalization
+- there is still no presenter layer or normalized render model
 
-There are also smaller correctness problems:
+Recommendation:
 
-- `src/ansiblecmdb/data/tpl/html_fancy_defs.html:96` compares `type(k) == "str"`, which is always false; that means the intended `ansible_` prefix stripping branch never triggers
-- `src/ansiblecmdb/data/tpl/html_fancy.tpl:33` says `"Host overview"` while scroll JS resets it to `"Host Overview"` at line 62; that matches PR `#248`
-
-Proposal:
-
-- move computed columns and normalization into Python helpers
-- keep templates mostly declarative
-- add a thin presenter layer that can later be reused by Django serializers/views
+- keep this as a real future-work item; it is still important for Django
+  readiness
 
 ### P2: CLI and code health cleanup
 
-#### 13. Split CLI from library code cleanly
+#### 13. Split CLI from library code cleanly [Completed]
 
-Current state:
+Audit status:
 
-- almost all CLI behavior lives in `src/ansible-cmdb.py`
-- `parse_user_params()` at `src/ansible-cmdb.py:125-140` ignores its parameter and reaches into global `options.params`
+- CLI logic now lives in `src/ansiblecmdb_ng/cli.py`
+- the console script entry point targets `ansiblecmdb_ng.cli:main`
+- `src/ansible-cmdb-ng.py` is now just a thin wrapper
+- `parse_user_params()` is a pure function over its argument
 
-Proposal:
+Result:
 
-- move CLI entry logic into `ansiblecmdb.cli`
-- use `argparse`
-- make parsing helpers pure functions
+- the CLI split should not remain on the pending-work list
 
-This is also the right move if we later want:
+#### 14. Remove Python 2 support and compatibility baggage [Partially completed]
 
-- a Django management command
-- a REST ingest command
-- reusable library APIs
+Audit status:
 
-#### 14. Remove Python 2 support and compatibility baggage
+- README and install docs now target Python 3 only
+- `setup.py` advertises Python 3.8+ only
+- `test/test.sh` now uses `python3`
 
-Examples:
+What is still incomplete:
 
-- README and docs still advertise Python 2.7
-- `test/test.sh` uses `python2`
-- compatibility shims exist for Python 2-era behavior
-- shell wrapper exists partly to find Python 2
+- `parser.py` still contains a Python-2 branch for `shlex`
+- the repo wrapper still falls back from `python3` to `python`
+- vendored Python-2-era modules still fail `compileall`
 
-Proposal:
+Recommendation:
 
-- declare a modern support floor, preferably Python 3.10+ or at least 3.9+
-- remove Python 2 classifiers from `setup.py`
-- simplify code paths that only exist for old Python
+- finish removing Python-2-only code paths and either prune or isolate the
+  vendored compatibility modules
 
-This reduces maintenance cost dramatically and makes future Django work much more straightforward.
+#### 15. Clean up docs and release workflow [Partially completed]
 
-#### 15. Clean up docs and release workflow
+Audit status:
 
-Current issues:
+- docs now cover:
+  - venv and editable installs
+  - wheel and sdist builds
+  - clean-environment install testing
+  - the `build-release.sh` helper
+- the major `sudo pip install` / `setup.py publish` style guidance is gone
 
-- README links still use `http://` and `rawgit`, which is dead
-- docs still describe the shell wrapper as central behavior
-- install docs still recommend `sudo pip install`
-- `build.sla` and `setup.py publish` depend on very old release patterns
+What is still incomplete:
 
-Proposal:
-
-- update docs for `pipx`, venvs, and editable installs
-- document supported Python/Ansible versions explicitly
-- replace `python setup.py sdist upload` and similar legacy release steps
+- some stale `http://` links remain in docs/templates
+- `build.sla` is still documented as a legacy helper
+- there are still some direct-checkout examples that assume `PYTHONPATH`
+  manipulation
+- the release workflow is cleaner, but not yet minimal
 
 ## GitHub Backlog Triage
 
-### PRs I would likely merge soon, with light review
+### PRs that are already reflected locally
 
 - `#260` Replace `imp`
-  - High value, directly fixes Python 3.12 breakage.
+  - the local checkout already uses `importlib`
 - `#214` Ini parse fixes
-  - Strongly aligned with real parser bugs and issue `#232`.
-- `#191` Use setuptools entry points instead of a custom script
-  - Correct direction; may need rebasing and adaptation to current packaging choices.
-- `#255` PEP 517/518 packaging cleanup
-  - Good direction; probably needs refinement, but the modernization path is right.
+  - the parser behavior and tests are already aligned with this direction
 - `#248` Header capitalization fix
-  - Tiny, low-risk cleanup.
+  - the specific header mismatch no longer exists locally
+- `#191` Use setuptools entry points instead of a custom script
+  - this is already reflected in the current `console_scripts` entry point
+- `#255` PEP 517/518 packaging cleanup
+  - the local checkout already has `pyproject.toml` and a modernized packaging
+    baseline, though not all cleanup is finished
 
-### PRs I would partially adopt or revisit, not merge blindly
+### PRs I would still mine for follow-up work
 
 - `#215` Parse inventory using Ansible Python API
-  - Strategic value is high.
-  - It is probably too large to merge untouched after sitting open for years.
-  - I would mine it for design direction and test cases, then implement a cleaner version.
+  - still strategically valuable for future inventory work
 - `#240` Fix wrapper python lookup
-  - Fine as a stopgap, but wrapper retirement is the stronger long-term fix.
+  - less important now, but still relevant if the repo wrapper remains
 - `#204` YAML inventory via `ansible-inventory`
-  - Directionally useful, but if we adopt the Ansible API, I would prefer that route instead of shelling out.
+  - still useful design input if YAML inventory support moves forward
 
-### PRs I would defer or treat as optional feature work
+### PRs I would still defer or treat as optional feature work
 
 - `#241`, `#167`, `#117`, `#168`, `#213`
   - Not wrong, but not the best use of effort until the compatibility and architecture baseline is healthy.
 
 ## Issue Triage Notes
 
-### Issues that should be addressed as part of a modernization cycle
+### Issues already resolved or substantially addressed locally
 
 - `#259` Python 3.12 `imp` removal
 - `#264` `--limit` delimiter parsing
+- `#232` comments before `shlex.split`
+- `#250` split-template output-dir handling
+- `#230` exclude-vars implementation path
+
+### Issues that still belong on the modernization list
+
 - `#251` packaging 23.0 / invalid version
 - `#261` missing modules / broken install assumptions in containers
-- `#232` comments before `shlex.split`
 - `#154` YAML inventory support
 - `#224` constructed inventory support
 - `#202` non-portable local asset references
 - `#257` ESX facts rendering robustness
-- `#250` markdown split behavior / output model confusion
 - `#190` wrapper script broken in symlinked/venv installs
 
 ### Issues I would likely close with documentation, scope clarification, or later-roadmap notes
@@ -495,29 +477,579 @@ That will make the eventual UI much better:
 - show conflicts
 - support re-imports safely
 
+## Database And Django Roadmap
+
+To support a future Django frontend, the project should grow a direct database
+write path to PostgreSQL. That path should not be implemented by teaching the
+existing `sql.tpl` template to talk to the network. Instead, database writes
+should consume the same normalized internal dataset that static rendering uses.
+
+### Why this should be phased
+
+Direct PostgreSQL writes and a Django frontend touch several concerns at once:
+
+- internal schema design
+- import idempotency
+- provenance tracking
+- transaction/error handling
+- operational configuration
+- web UI expectations
+
+Trying to do all of that in one pass would create a lot of churn. The safer
+approach is to phase it.
+
+### Recommended phases
+
+#### Phase A: normalized export foundation
+
+Goal:
+
+- introduce a Python normalization layer that converts collected hosts into a
+  stable internal dataset suitable for both SQL-style export and future ORM
+  ingestion
+
+Deliverables:
+
+- Python dataclasses or equivalent normalized objects for host-level records
+- one canonical place for computed fields such as `main_ip`, `os_version`,
+  `vcpus`, memory, and root disk size
+- SQL output refactored to consume that normalized dataset instead of doing all
+  extraction logic in the template
+- tests for normalization and output escaping
+
+Status:
+
+- this is the first phase I would implement immediately
+
+#### Phase B: pluggable sink layer
+
+Goal:
+
+- separate "collect and normalize data" from "write data somewhere"
+
+Deliverables:
+
+- sink abstraction for at least:
+  - static template rendering
+  - SQL file output
+  - PostgreSQL network writes
+- command-line options or library APIs that make the destination explicit
+- a stable import contract for downstream tools
+
+The important design point is that the sink should consume normalized dataset
+objects rather than raw host dicts.
+
+#### Phase C: PostgreSQL writer
+
+Goal:
+
+- add a direct write mode that connects to PostgreSQL over the network and
+  persists normalized data without going through emitted `.sql` files
+
+Recommended shape:
+
+- use a dedicated writer module, not template code
+- use parameterized statements through a maintained PostgreSQL driver
+- support transactions per import run
+- support idempotent upserts
+- store import metadata such as:
+  - import timestamp
+  - source paths
+  - hostname count
+  - warnings
+
+Recommended operational requirements:
+
+- DSN or explicit host/port/db/user/password configuration
+- `sslmode` support
+- dry-run mode
+- verbose import summary
+- failure reporting that identifies the host/object being written
+
+#### Phase D: schema shaped for Django
+
+Goal:
+
+- ensure the database layout can become the backing store for a Django app
+
+Recommended model areas:
+
+- `ImportRun`
+- `SourceFile` or `InventorySource`
+- `Host`
+- `HostGroup`
+- `HostGroupMembership`
+- `HostSnapshot`
+- `HostInterface`
+- `HostAddress`
+- `HostStorageDevice`
+- `HostMount`
+- `HostVariable`
+- `NormalizationWarning`
+
+Important design choices:
+
+- keep queryable normalized columns for common UI/filter use cases
+- preserve raw fact payloads in JSON/JSONB for completeness
+- separate current host state from import-run snapshots when possible
+- make provenance explicit rather than destructive-only merges
+
+#### Phase E: Django frontend
+
+Goal:
+
+- build a web UI on top of PostgreSQL-backed normalized data
+
+Recommended Django application areas:
+
+- import administration
+  - trigger imports
+  - inspect import run history
+  - view warnings and failures
+- host inventory
+  - searchable/sortable host list
+  - filters for group, OS, environment, virtualization, warnings
+- host detail
+  - summary card
+  - interfaces/IPs
+  - storage/mounts
+  - custom variables
+  - raw facts tab
+  - provenance tab
+- group views
+  - group membership
+  - inherited variables
+  - environment summaries
+- change visibility
+  - compare latest import to previous import
+  - flag disappeared hosts
+  - flag material fact changes
+
+Recommended Django implementation notes:
+
+- start with server-rendered Django views/admin, not SPA complexity
+- use PostgreSQL JSONB for raw facts and provenance payloads
+- expose a small internal API only after the data model is stable
+- keep import/write logic outside views; prefer management commands and service
+  modules
+
+### Suggested PostgreSQL feature sequence
+
+The direct database write feature itself should be implemented incrementally:
+
+1. normalize host data in Python
+2. refactor SQL template to consume normalized rows
+3. add a PostgreSQL writer that writes a single `hosts` table
+4. add import-run tracking and idempotent upsert behavior
+5. expand into normalized related tables for interfaces, mounts, groups, and
+   variables
+6. build the Django UI on that schema
+
+### Direct PostgreSQL write feature definition
+
+The first direct-to-PostgreSQL feature should be intentionally narrow. It does
+not need to solve the entire future CMDB on day one. It needs to establish a
+safe, repeatable import path that Django can trust later.
+
+Primary goals:
+
+- connect to PostgreSQL over the network from `ansible-cmdb-ng`
+- write normalized host data without generating an intermediate `.sql` file
+- make repeated imports safe and idempotent
+- preserve enough provenance that later Django screens can explain where a host
+  record came from
+- keep the write path independent from template rendering
+
+Non-goals for the first iteration:
+
+- no attempt to build a full Django app in the same change
+- no attempt to mirror every Ansible fact into first-class relational columns
+- no trigger-based or database-resident business logic beyond straightforward
+  constraints/indexes
+- no requirement to support multiple database engines; this should be
+  PostgreSQL-specific
+
+### Proposed operator interface
+
+The CLI should make the destination explicit instead of overloading template
+selection.
+
+Possible shape:
+
+```text
+ansible-cmdb-ng \
+  --sink postgres \
+  --pg-dsn postgresql://cmdb_ingest@db.example.org/cmdb \
+  --pg-schema ansible_cmdb \
+  --import-label nightly-prod \
+  --upsert-mode merge \
+  --sslmode require \
+  --inventory hosts \
+  out/
+```
+
+Recommended flags/settings:
+
+- `--sink postgres`
+- `--pg-dsn`
+- `--pg-host`
+- `--pg-port`
+- `--pg-dbname`
+- `--pg-user`
+- `--pg-password-env`
+- `--pg-schema`
+- `--sslmode`
+- `--import-label`
+- `--upsert-mode`
+- `--dry-run`
+- `--create-schema`
+- `--fail-fast`
+
+Notes:
+
+- DSN should be the preferred configuration path
+- password material should come from environment variables or `.pgpass`, not
+  from cleartext command-line arguments where practical
+- the writer should also be available as a Python API so a future Django
+  management command can call the same service directly
+
+### Proposed Python service boundary
+
+The implementation should aim for a service boundary roughly like this:
+
+```text
+collect() -> normalized_dataset -> sink.write(dataset, options)
+```
+
+Suggested modules:
+
+- `ansiblecmdb.collect`
+- `ansiblecmdb.normalize`
+- `ansiblecmdb.sinks.base`
+- `ansiblecmdb.sinks.template`
+- `ansiblecmdb.sinks.sql`
+- `ansiblecmdb.sinks.postgres`
+
+Suggested public write entry point:
+
+```python
+write_postgres(dataset, connection_params, import_options) -> ImportResult
+```
+
+That keeps the CLI small and gives future Django code a reusable import service
+instead of shelling out to the command.
+
+### Normalized dataset contract for database writes
+
+Before any PostgreSQL work, the normalized dataset should become explicit. A
+reasonable first contract would include:
+
+- `ImportDataset`
+  - import metadata
+  - collected warnings
+  - source descriptors
+  - normalized hosts
+- `NormalizedHost`
+  - canonical hostname
+  - inventory hostname
+  - FQDN
+  - status flags such as `is_active`, `is_reachable`, `has_warnings`
+  - summary columns such as platform, distribution, version, architecture,
+    virtualization type, CPU count, memory, main IP
+  - raw merged facts payload
+- `NormalizedGroupMembership`
+- `NormalizedInterface`
+- `NormalizedAddress`
+- `NormalizedMount`
+- `NormalizedStorageDevice`
+- `NormalizedVariable`
+- `NormalizationWarning`
+
+Every record written to PostgreSQL should be traceable back to:
+
+- import run
+- source type
+- source path or logical source name
+- normalized object identity
+
+That provenance is the bridge between the existing file-based workflow and the
+future Django UI.
+
+### First-pass PostgreSQL schema
+
+The first schema does not need to be perfect, but it should be shaped so Django
+models can map onto it cleanly later.
+
+Recommended initial tables:
+
+#### `import_run`
+
+Purpose:
+
+- one row per invocation of the PostgreSQL writer
+
+Suggested columns:
+
+- `id`
+- `started_at`
+- `finished_at`
+- `status`
+- `import_label`
+- `tool_version`
+- `hostname_count`
+- `warning_count`
+- `source_summary_jsonb`
+- `options_jsonb`
+- `error_summary`
+
+#### `host`
+
+Purpose:
+
+- stable host identity and latest-known summary fields
+
+Suggested columns:
+
+- `id`
+- `canonical_name`
+- `inventory_name`
+- `fqdn`
+- `display_name`
+- `main_ip`
+- `primary_group`
+- `platform`
+- `distribution`
+- `distribution_version`
+- `architecture`
+- `virtualization_type`
+- `vcpus`
+- `memory_mb`
+- `root_disk_bytes`
+- `first_seen_run_id`
+- `last_seen_run_id`
+- `is_active`
+- `has_warnings`
+- `raw_facts_jsonb`
+- `normalized_summary_jsonb`
+
+Recommended uniqueness/index direction:
+
+- unique on `canonical_name`
+- index on `main_ip`
+- index on `distribution`
+- index on `primary_group`
+- GIN index on selected JSONB columns only if query patterns justify it
+
+#### `host_snapshot`
+
+Purpose:
+
+- immutable per-import record of what was seen during one run
+
+Suggested columns:
+
+- `id`
+- `import_run_id`
+- `host_id`
+- `snapshot_hash`
+- `canonical_name`
+- `main_ip`
+- `status`
+- `raw_facts_jsonb`
+- `normalized_summary_jsonb`
+
+This table matters because Django will eventually want change history, not just
+latest state.
+
+#### `host_group_membership`
+
+Suggested columns:
+
+- `id`
+- `import_run_id`
+- `host_id`
+- `group_name`
+- `source_jsonb`
+
+#### `host_interface`
+
+Suggested columns:
+
+- `id`
+- `import_run_id`
+- `host_id`
+- `name`
+- `mac_address`
+- `mtu`
+- `state`
+- `kind`
+- `is_default`
+- `payload_jsonb`
+
+#### `host_address`
+
+Suggested columns:
+
+- `id`
+- `import_run_id`
+- `host_interface_id`
+- `address`
+- `family`
+- `prefix_length`
+- `netmask`
+- `network`
+- `scope`
+- `is_primary`
+
+#### `host_mount`
+
+Suggested columns:
+
+- `id`
+- `import_run_id`
+- `host_id`
+- `mount_path`
+- `device`
+- `fstype`
+- `size_bytes`
+- `payload_jsonb`
+
+#### `normalization_warning`
+
+Suggested columns:
+
+- `id`
+- `import_run_id`
+- `host_id`
+- `code`
+- `severity`
+- `message`
+- `source_jsonb`
+
+### Recommended write semantics
+
+The writer should behave more like an ingest pipeline than a report generator.
+
+Recommended semantics:
+
+- each invocation creates an `import_run` row first
+- all writes for a run happen inside a transaction by default
+- `host` is upserted by stable canonical host identity
+- related rows tied to a run, such as interfaces and mounts, should usually be
+  written as replace-for-this-run snapshots rather than field-by-field merges
+- `host_snapshot` should remain append-only
+- if a host disappears from a later run, mark `host.is_active = false` only if
+  the operator explicitly chooses semantics that allow absence detection
+
+Recommended upsert modes:
+
+- `merge`
+  - update latest-known host summary fields and append a new snapshot
+- `snapshot-only`
+  - append run and snapshot records but do not mutate current-state rows
+- `replace-scope`
+  - treat the incoming source set as authoritative for a specific inventory
+    scope and mark previously seen-but-now-absent hosts inactive
+
+The default should be `merge`, because it is the least surprising and the
+lowest-risk operationally.
+
+### Failure handling and observability
+
+Direct network writes need better operator feedback than template rendering.
+
+Recommended behavior:
+
+- collect host-level validation errors before opening the write transaction when
+  possible
+- report the host and object type that failed on database exceptions
+- surface counts for inserted, updated, unchanged, warning, and failed records
+- leave the final `import_run` row in a clear terminal status:
+  - `succeeded`
+  - `failed`
+  - `partial` only if partial-commit mode is ever introduced
+
+For the first version, I would avoid partial commits. All-or-nothing imports are
+far easier to reason about.
+
+### Driver and PostgreSQL feature choices
+
+Recommended technical choices:
+
+- use `psycopg` version 3 rather than reviving old DB-API patterns
+- use parameterized statements everywhere
+- keep schema management in explicit SQL migration files rather than building
+  tables implicitly in application code, except perhaps for a guarded
+  `--create-schema` bootstrap option
+- use PostgreSQL `jsonb` for raw facts, provenance payloads, and source
+  summaries
+- consider `COPY` only later; it is not necessary for the first feature unless
+  imports are already proven to be very large
+
+### Django-readiness implications
+
+If the schema above is followed, the later Django project can start with fairly
+direct models:
+
+- `ImportRun`
+- `Host`
+- `HostSnapshot`
+- `HostGroupMembership`
+- `HostInterface`
+- `HostAddress`
+- `HostMount`
+- `NormalizationWarning`
+
+That enables a pragmatic first Django frontend:
+
+- admin/history around `ImportRun`
+- filtered host list from `Host`
+- detail pages composed from the latest `Host` row plus related records from the
+  most recent `HostSnapshot` import run
+- comparison views based on `HostSnapshot`
+
+The key point is that Django should read from a schema designed for application
+queries, not from whatever happened to be easiest for a template to print.
+
+### Concrete implementation slices
+
+To reduce risk, I would break the work into code-sized slices:
+
+1. add normalized host dataclasses and tests
+2. make the existing SQL template read normalized objects
+3. introduce sink selection in the CLI without changing default behavior
+4. add a `postgres` sink that writes only `import_run` and `host`
+5. add `host_snapshot` and run summaries
+6. add related table writers for groups, interfaces, addresses, and mounts
+7. add import provenance and warning persistence
+8. add Django models or a separate Django prototype against that schema
+
+That sequence keeps each change reviewable and preserves a working static-report
+tool at every stage.
+
 ## Suggested Execution Order
 
 ### Phase 1: platform baseline
 
-- merge/reimplement `#260`
-- modernize tests so they run on Python 3.12+
-- clean up packaging using `#191` and `#255` as references
-- drop Python 2 support from docs and metadata
+- finish packaging cleanup using `#191` and `#255` as references
+- remove remaining Python-2-only code paths and vendored compatibility baggage
+- tighten the test workflow around installed/editable-package execution
+- add CI coverage for current supported Python versions
 
 ### Phase 2: correctness
 
-- merge/reimplement `#214`
-- fix `--limit` parsing
-- sort filesystem traversal everywhere
 - harden `deepupdate()`
-- fix dynamic inventory children and/or add Ansible API parsing
+- add regression tests around deterministic traversal and precedence
+- continue dynamic inventory work with either Ansible API integration or a more
+  capable parser path
+- decide whether YAML / constructed inventory support is in scope
 
 ### Phase 3: rendering stability
 
 - normalize facts before template rendering
-- fix split output directory behavior
-- fix local asset copying
+- finish local asset handling for single-file HTML output
 - add template regression tests for missing/partial facts
+- reduce data extraction and normalization logic inside Mako templates
 
 ### Phase 4: architecture for the next-generation UI
 
@@ -528,25 +1060,25 @@ That will make the eventual UI much better:
 
 ## Specific Code Areas Worth Refactoring Soon
 
-- `src/ansible-cmdb.py`
-  - CLI, config discovery, parameter parsing, and error handling are all coupled here.
-- `src/ansiblecmdb/ansible.py`
+- `src/ansiblecmdb_ng/ansible.py`
   - this is the right place to split collection, merge, and inventory resolution responsibilities.
-- `src/ansiblecmdb/parser.py`
+- `src/ansiblecmdb_ng/parser.py`
   - a lot of legacy behavior is encoded here; correctness and test coverage need to improve together.
-- `src/ansiblecmdb/util.py`
+- `src/ansiblecmdb_ng/util.py`
   - merge behavior should become explicit and typed.
-- `src/ansiblecmdb/data/tpl/*`
+- `src/ansiblecmdb_ng/data/tpl/*`
   - templates should become thinner consumers of normalized data.
-- `lib/`
+- `src/ansiblecmdb_ng/_vendor/`
   - the vendored dependency strategy should be revisited; it increases maintenance burden and complicates packaging.
+- `src/ansiblecmdb_ng/cli.py`
+  - the split has happened, but packaging/config-discovery cleanup can continue here.
 
 ## Final Recommendation
 
 The best path is not "add a few fixes and then start Django". The best path is:
 
-1. make ansible-cmdb healthy on modern Python
-2. stabilize packaging and parser behavior
+1. finish the remaining packaging and Python-2-baggage cleanup
+2. stabilize parser, merge, and rendering behavior
 3. introduce a normalized internal host model
 4. let both static templates and the future Django application consume that same model
 

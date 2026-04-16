@@ -27,8 +27,25 @@ print(get_version())
 PY
 )
 
+BUILD_STAMP=$(date -u +"%Y%m%d%H%M%S")
+
+BUILD_VERSION=$(
+    python3 - <<'PY' "$PY_VERSION" "$BUILD_STAMP"
+import sys
+
+base_version = sys.argv[1]
+build_stamp = sys.argv[2]
+
+if "+" in base_version:
+    public, local = base_version.split("+", 1)
+    print(f"{public}+{local}.{build_stamp}")
+else:
+    print(f"{base_version}.post{build_stamp}")
+PY
+)
+
 DEB_VERSION=$(
-    python3 - <<'PY' "$PY_VERSION"
+    python3 - <<'PY' "$BUILD_VERSION"
 import sys
 
 version = sys.argv[1]
@@ -41,7 +58,8 @@ PY
 mkdir -p "$DIST_DIR"
 
 build_wheel() {
-    python3 -m pip wheel --no-deps --no-build-isolation "$ROOT_DIR" -w "$DIST_DIR"
+    ANSIBLE_CMDB_NG_BUILD_VERSION="$BUILD_VERSION" \
+        python3 -m pip wheel --no-deps --no-build-isolation "$ROOT_DIR" -w "$DIST_DIR"
 }
 
 build_deb() {
@@ -55,6 +73,7 @@ build_deb() {
     mkdir -p "$DEB_ROOT/usr/share/man/man1"
 
     cp -a "$ROOT_DIR/src/." "$DEB_ROOT/usr/lib/$PROG/"
+    printf '%s\n' "$BUILD_VERSION" > "$DEB_ROOT/usr/lib/$PROG/ansiblecmdb_ng/data/VERSION"
     find "$DEB_ROOT/usr/lib/$PROG" -type d -name '__pycache__' -exec rm -rf {} +
     find "$DEB_ROOT/usr/lib/$PROG" -name '*.pyc' -delete
     find "$DEB_ROOT/usr/lib/$PROG" -name '*.pyo' -delete
@@ -92,3 +111,4 @@ case "$MODE" in
 esac
 
 echo "Built release artifacts in $DIST_DIR"
+echo "Build version: $BUILD_VERSION"

@@ -124,7 +124,10 @@ class Ansible(object):
             files.
         """
         self.log.debug("Determining type of inventory_path {}".format(inventory_path))
-        if os.path.isfile(inventory_path) and \
+        if os.path.isfile(inventory_path) and self._is_python_inventory_script(inventory_path):
+            self.log.debug("%s is a Python dynamic inventory script. Handle via the current Python interpreter", inventory_path)
+            self._parse_dyn_inventory(inventory_path)
+        elif os.path.isfile(inventory_path) and \
            util.is_executable(inventory_path):
             # It's a file and it's executable. Handle as dynamic inventory script
             self.log.debug("{} is a executable. Handle as dynamic inventory script".format(inventory_path))
@@ -162,6 +165,9 @@ class Ansible(object):
 
     def _is_ansible_inventory_source(self, inventory_path):
         return os.path.splitext(inventory_path)[1].lower() in ('.yml', '.yaml', '.json')
+
+    def _is_python_inventory_script(self, inventory_path):
+        return os.path.splitext(inventory_path)[1].lower() == '.py'
 
     def _contains_ansible_inventory_source(self, inventory_path):
         for fname in sorted(os.listdir(inventory_path)):

@@ -155,6 +155,15 @@ class InventoryTestCase(unittest.TestCase):
         self.assertIn("atlanta", ansible.hosts["host7.example.com"]["groups"])
         self.assertEqual(ansible.hosts["host6.example.com"]["hostvars"]["b"], False)
 
+    def testNonExecutablePythonDynInvRunsViaCurrentInterpreter(self):
+        inventories = [fixture("f_inventory_nonexec_py", "dyninv.py")]
+        ansible = ansiblecmdb_ng.Ansible([], inventories)
+        self.assertIn("host8.example.com", ansible.hosts)
+        host_vars = ansible.hosts["host8.example.com"]["hostvars"]
+        self.assertEqual(host_vars["script_mode"], "nonexec")
+        self.assertEqual(host_vars["from_meta"], True)
+        self.assertIn("ungrouped", ansible.hosts["host8.example.com"]["groups"])
+
     def testMixedDir(self):
         fact_dirs = [fixture("f_inventory", "out")]
         inventories = [fixture("f_inventory", "mixeddir")]

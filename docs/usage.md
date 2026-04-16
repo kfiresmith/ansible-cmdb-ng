@@ -73,6 +73,10 @@ a single parameter: your hosts file, directory containing your hosts files or
 path to your dynamic inventory script. You may specify multiple inventory
 files by separating them with a comma (do not include spaces!).
 
+When that dynamic inventory script is a `.py` file, `ansible-cmdb-ng` will run
+it with the current Python interpreter even if the file is not marked
+executable.
+
 If `ansible-inventory` is installed, `ansible-cmdb-ng` also supports explicit
 YAML/JSON inventory sources and inventory directories that contain structured
 inventory files by loading them through `ansible-inventory --list`.

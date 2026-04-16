@@ -267,7 +267,9 @@ It does **not** need:
 
 One practical caveat: if you rely on a dynamic inventory script, that script is
 executed by `ansible-cmdb-ng` and may have its own external dependency
-requirements.
+requirements. Python-based scripts passed directly to `-i` do not need the
+executable bit, because `ansible-cmdb-ng` will run them with the current Python
+interpreter.
 
 Likewise, if you want YAML/JSON inventory support through
 `ansible-inventory --list`, the `ansible-inventory` command needs to be

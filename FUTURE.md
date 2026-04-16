@@ -40,7 +40,7 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 58 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 59 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -234,6 +234,8 @@ Audit status:
 
 - `.py` dynamic inventory scripts are now run under `sys.executable` instead of
   depending entirely on their shebang
+- Python dynamic inventory scripts passed directly to `-i` no longer need the
+  executable bit; they are now detected and run under `sys.executable`
 - `DynInvParser` now resolves `children` groups
 - `test/test.py` covers child-group propagation into parent group `atlanta`
 - explicit YAML/JSON inventory files can now be loaded through
@@ -243,6 +245,8 @@ Audit status:
   double-merging `host_vars` / `group_vars`
 - `test/test.py` covers both explicit YAML inventory files and directory-based
   YAML inventory with host/group vars
+- `test/test.py` now also covers a non-executable Python dynamic inventory
+  script path
 
 What is still incomplete:
 

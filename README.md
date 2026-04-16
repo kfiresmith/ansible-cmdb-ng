@@ -1,101 +1,88 @@
-Ansible Configuration Management Database
-=========================================
+# ansible-cmdb-ng
 
-![Status: Stable](https://img.shields.io/badge/status-stable-green.svg)
-![Activity: Active development](https://img.shields.io/badge/activity-active%20development-green.svg)
-![License: GPLv3](https://img.shields.io/badge/license-GPLv3-blue.svg)
+`ansible-cmdb-ng` is a hard fork of the original `ansible-cmdb` project.
+This repository is the continuation of that codebase for teams that want a
+cleaner, actively maintained, Python-3-only path forward.
 
-About
------
+The immediate focus is:
 
-Ansible-cmdb takes the output of Ansible's fact gathering and converts it into
-a static HTML overview page (and other things) containing system configuration
-information.
+- keeping the static CMDB generator healthy on modern Python
+- fixing long-standing parser, packaging, and template issues
+- preparing the codebase for a future database-backed Django UI
 
-It supports multiple types of output (html, csv, sql, etc) and extending
-information gathered by Ansible with custom data. For each host it also shows
-the groups, host variables, custom variables and machine-local facts.
+## Project stance
 
-![](https://raw.githubusercontent.com/fboender/ansible-cmdb/master/contrib/screenshot-overview.png)
+This fork is a clean break in project direction, maintenance, and release
+philosophy. Documentation in this repository is written for
+`ansible-cmdb-ng`, not for the original upstream project.
 
-![](https://raw.githubusercontent.com/fboender/ansible-cmdb/master/contrib/screenshot-detail.png)
+For compatibility, the current codebase still exposes the historical
+`ansible-cmdb` console command and Python package layout. That lets existing
+automation keep working while the fork continues to modernize internally.
 
+## What It Does
 
-Features
---------
+`ansible-cmdb-ng` reads Ansible fact output and turns it into browsable,
+searchable reports. It can also merge in information from inventory files,
+`host_vars`, `group_vars`, dynamic inventory, and user-defined extensions.
 
-(Not all features are supported by all templates)
+Built-in output formats currently include:
 
-* Multiple formats / templates:
-    * Fancy HTML (`--template html_fancy`), as seen in the screenshots above.
-    * Fancy HTML Split (`--template html_fancy_split`), with each host's details
-      in a separate file (for large inventories).
-    * CSV (`--template csv`), the trustworthy and flexible comma-separated format.
-    * JSON (`--template json`), a dump of all facts in JSON format.
-    * Markdown (`--template markdown`), useful for copy-pasting into Wiki's and
-      such.
-    * Markdown Split (`--template markdown_split`), with each host's details
-      in a separate file (for large inventories).
-    * SQL (`--template sql`), for importing host facts into a (My)SQL database.
-    * Plain Text table (`--template txt_table`), for the console gurus.
-    * and of course, any custom template you're willing to make.
-* Host overview and detailed host information.
-* Host and group variables.
-* Gathered host facts and manual custom facts.
-* Adding and extending facts of existing hosts and manually adding entirely
-  new hosts.
-* Custom columns
+- `html_fancy`
+- `html_fancy_split`
+- `markdown`
+- `markdown_split`
+- `json`
+- `csv`
+- `sql`
+- `txt_table`
 
+## Quick Start
 
-Getting started
----------------
+The recommended workflow today is to run from a local checkout or editable
+install while the fork continues to evolve.
 
-Links to the full documentation can be found below, but here's a rough
-indication of how Ansible-cmdb works to give you an idea:
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install --upgrade pip
+python3 -m pip install -e .
+```
 
-1. Install Ansible-cmdb with `pipx install ansible-cmdb` or `python3 -m pip install ansible-cmdb`.
+Gather facts:
 
-1. Fetch your host's facts through ansible:
+```bash
+mkdir out
+ansible -m setup --tree out/ all
+```
 
-        $ mkdir out
-        $ ansible -m setup --tree out/ all
+Generate a report:
 
-1. Generate the CMDB HTML with Ansible-cmdb:
+```bash
+ansible-cmdb out/ > overview.html
+```
 
-        $ ansible-cmdb out/ > overview.html
+You can also run directly from the repository without installing:
 
-1. Open `overview.html` in your browser.
+```bash
+PYTHONPATH=lib:src python3 src/ansible-cmdb.py out/ > overview.html
+```
 
-That's it! Please do read the full documentation on usage, as there are some
-caveats to how you can use the generated HTML.
+## Local Documentation
 
-Documentation
--------------
+- [Overview](docs/index.md)
+- [Installation and local packaging](docs/installation.md)
+- [Usage](docs/usage.md)
+- [Development](docs/dev.md)
+- [FAQ](docs/faq.md)
 
-All documentation can be viewed at [Read the Docs](https://ansible-cmdb.readthedocs.io/en/latest/).
+## Current Priorities
 
-* [Full documentation](https://ansible-cmdb.readthedocs.io/en/latest/)
-* [Requirements and installation](https://ansible-cmdb.readthedocs.io/en/latest/installation/)
-* [Usage](https://ansible-cmdb.readthedocs.io/en/latest/usage/)
-* [Contributing and development](https://ansible-cmdb.readthedocs.io/en/latest/dev/)
+- modern Python compatibility and packaging hygiene
+- parser correctness for real-world inventories
+- template robustness for incomplete or uneven fact sets
+- separating collection, normalization, and presentation for the next-gen UI
 
+## License
 
-License
--------
-
-Ansible-cmdb is licensed under the GPLv3:
-
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program.  If not, see <http://www.gnu.org/licenses/>.
-
-    For the full license, see the LICENSE file.
+This project remains licensed under the GPLv3. See [LICENSE](LICENSE).

@@ -1,9 +1,9 @@
-site_name: Ansible-CMDB
+site_name: ansible-cmdb-ng
 theme: readthedocs
 markdown_extensions:
     - admonition
 pages:
-    - About: index.md
+    - Overview: index.md
     - Installation: installation.md
     - Usage: usage.md
     - FAQ: faq.md

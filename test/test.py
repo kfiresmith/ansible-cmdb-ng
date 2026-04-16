@@ -42,6 +42,7 @@ from ansiblecmdb_ng.presenter import (
     host_product_serial,
     host_root_disk_free_gib,
     host_root_disk_total_gib,
+    host_storage_rows,
     host_system_type,
     host_main_ip,
     host_os,
@@ -640,6 +641,31 @@ class UtilityTestCase(unittest.TestCase):
                 {"label": "FQDN", "value": "web01.example.com"},
                 {"label": "All IPv4", "value": "10.20.30.40"},
                 {"label": "All IPv6", "value": "fe80::1"},
+            ],
+        )
+
+    def testPresenterBuildsStorageRows(self):
+        host = {
+            "ansible_facts": {
+                "ansible_devices": {
+                    "sda": {"size": "100.00 GB"},
+                },
+                "ansible_mounts": [
+                    {"mount": "/", "size_total": 10737418240},
+                ],
+            }
+        }
+        self.assertEqual(
+            host_storage_rows(host),
+            [
+                {
+                    "label": "Devices",
+                    "value": {"sda": {"size": "100.00 GB"}},
+                },
+                {
+                    "label": "Mounts",
+                    "value": [{"mount": "/", "size_total": 10737418240}],
+                },
             ],
         )
 

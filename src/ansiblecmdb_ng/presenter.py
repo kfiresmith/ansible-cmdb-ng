@@ -307,6 +307,22 @@ def host_network_summary_rows(host):
     ]
 
 
+def host_storage_rows(host):
+    facts = _facts(host)
+    devices = facts.get('ansible_devices', {})
+    mounts = facts.get('ansible_mounts', [])
+
+    if not isinstance(devices, (dict, list)):
+        devices = {}
+    if not isinstance(mounts, list):
+        mounts = []
+
+    return [
+        {'label': 'Devices', 'value': devices},
+        {'label': 'Mounts', 'value': mounts},
+    ]
+
+
 def host_disk_avail(host):
     mounts = _facts(host).get('ansible_mounts', [])
     values = []

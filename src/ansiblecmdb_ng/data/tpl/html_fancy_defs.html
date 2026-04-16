@@ -32,6 +32,7 @@
         host_product_name as presenter_host_product_name,
         host_product_serial as presenter_host_product_serial,
         host_ram_gib as presenter_host_ram_gib,
+        host_storage_rows as presenter_host_storage_rows,
         host_swap_usage_bar as presenter_host_swap_usage_bar,
         host_os_rows as presenter_host_os_rows,
         host_vcpus as presenter_host_vcpus,
@@ -897,22 +898,7 @@ def static_asset_data_uri(data_dir, *parts):
   <h4 class="toggle-collapse ${collapsed_class}">Storage</h4>
   <div class="collapsable ${collapsed_class}">
   <table>
-    <tr>
-      <th>Devices</th>
-      <td>
-        % if type(jsonxs(host, 'ansible_facts.ansible_devices', default=[])) == list:
-          ${r_list(jsonxs(host, 'ansible_facts.ansible_devices', default=[]))}
-        % else:
-          ${r_dict(jsonxs(host, 'ansible_facts.ansible_devices', default={}))}
-        % endif
-      </td>
-    </tr>
-    <tr>
-      <th>Mounts</th>
-      <td>
-        ${r_list(host['ansible_facts'].get('ansible_mounts', []))}
-      </td>
-    </tr>
+    ${render_detail_rows(presenter_host_storage_rows(host))}
   </table>
   </div>
 </%def>

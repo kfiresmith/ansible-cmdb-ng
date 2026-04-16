@@ -588,6 +588,12 @@ Audit status:
 - the split HTML overview now also exposes a synced top horizontal scrollbar
   and a sticky header row, so wide tables remain navigable without scrolling to
   the bottom of long host lists first
+- the `Shown columns` control deck now stays pinned beneath the report header
+  while scrolling, which keeps wide-table column toggles available in the same
+  visual space as the overview
+- the old patterned light framing around the overview has been replaced with a
+  solid navy/steel-blue treatment closer to the Django portal reference palette,
+  including the space between the fixed header and the overview card
 - the overview table no longer depends on the old sort-arrow image assets for
   its sort and filter affordances; those cues now come from CSS-native glyphs
 - `test/test.py` now checks for the WHOI palette variables, approved font stack,

@@ -32,8 +32,10 @@ from ansiblecmdb_ng.presenter import (
     host_groups,
     host_hardware_rows,
     host_interface_count,
+    host_interface_detail_rows,
     host_interface_details,
     host_ipv4_network_rows,
+    host_ipv4_overview_rows,
     host_local_facts,
     host_network_summary_rows,
     host_kernel,
@@ -548,6 +550,38 @@ class UtilityTestCase(unittest.TestCase):
             ],
         )
 
+    def testPresenterBuildsNetworkOverviewAndInterfaceDetailRows(self):
+        host = {
+            "ansible_facts": {
+                "ansible_interfaces": ["eth0", "eth1"],
+                "ansible_eth0": {
+                    "ipv4": {
+                        "address": "10.0.0.10",
+                        "network": "10.0.0.0",
+                        "netmask": "255.255.255.0",
+                    },
+                },
+                "ansible_eth1": None,
+            }
+        }
+        self.assertEqual(host_ipv4_overview_rows(host), host_ipv4_network_rows(host))
+        self.assertEqual(
+            host_interface_detail_rows(host),
+            [
+                {"label": "eth0", "value": {"ipv4": {"address": "10.0.0.10", "network": "10.0.0.0", "netmask": "255.255.255.0"}}},
+                {"label": "eth1", "value": "No information available"},
+            ],
+        )
+
+    def testPresenterSuppressesIpv4OverviewForWindows(self):
+        host = {
+            "ansible_facts": {
+                "ansible_os_family": "Windows",
+                "ansible_interfaces": [{"interface_name": "Ethernet0", "mtu": 1500}],
+            }
+        }
+        self.assertEqual(host_ipv4_overview_rows(host), [])
+
     def testPresenterBuildsGeneralAndHardwareRows(self):
         host = {
             "ansible_facts": {
@@ -1003,6 +1037,56 @@ class RenderTestCase(unittest.TestCase):
         self.assertIn("Custom variables", html_output)
         self.assertIn("a_first", html_output)
         self.assertIn("nested", html_output)
+
+    def testHtmlFancyUsesPresenterNetworkSectionLogic(self):
+        tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]
+        hosts = {
+            "network.local": {
+                "name": "network.local",
+                "hostvars": {},
+                "groups": set(),
+                "ansible_facts": {
+                    "ansible_hostname": "network",
+                    "ansible_interfaces": ["eth0", "eth1"],
+                    "ansible_eth0": {
+                        "ipv4": {
+                            "address": "10.0.0.10",
+                            "network": "10.0.0.0",
+                            "netmask": "255.255.255.0",
+                        },
+                    },
+                    "ansible_eth1": None,
+                },
+            },
+            "windows.local": {
+                "name": "windows.local",
+                "hostvars": {},
+                "groups": set(),
+                "ansible_facts": {
+                    "ansible_hostname": "windows",
+                    "ansible_os_family": "Windows",
+                    "ansible_interfaces": [{"interface_name": "Ethernet0", "mtu": 1500}],
+                },
+            },
+        }
+        params = {
+            "version": "test",
+            "data_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "lib_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "log": logging.getLogger(__name__),
+            "local_js": "0",
+            "columns": None,
+            "exclude_columns": None,
+            "cust_cols": [],
+        }
+
+        html_output = Render("html_fancy", tpl_dir).render(hosts, params)
+        if isinstance(html_output, bytes):
+            html_output = html_output.decode("utf8")
+        self.assertIn("IPv4 Networks", html_output)
+        self.assertIn("No information available", html_output)
+        self.assertIn("Ethernet0", html_output)
+        self.assertEqual(html_output.count("IPv4 Networks"), 1)
 
     def testCsvAndTxtTableTemplatesHandleSparseFacts(self):
         tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]

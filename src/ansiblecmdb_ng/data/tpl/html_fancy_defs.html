@@ -25,8 +25,8 @@
         host_general_rows as presenter_host_general_rows,
         host_hardware_rows as presenter_host_hardware_rows,
         host_interface_count as presenter_host_interface_count,
-        host_interface_details as presenter_host_interface_details,
-        host_ipv4_network_rows as presenter_host_ipv4_network_rows,
+        host_interface_detail_rows as presenter_host_interface_detail_rows,
+        host_ipv4_overview_rows as presenter_host_ipv4_overview_rows,
         host_local_facts as presenter_host_local_facts,
         host_network_summary_rows as presenter_host_network_summary_rows,
         host_main_ip as presenter_host_main_ip,
@@ -824,8 +824,8 @@ def static_asset_data_uri(data_dir, *parts):
   <table class="net_info">
     ${render_detail_rows(presenter_host_network_summary_rows(host))}
   </table>
-  % if jsonxs(host, 'ansible_facts.ansible_os_family', default='') != "Windows":
-    <% ipv4_network_rows = presenter_host_ipv4_network_rows(host) %>
+  <% ipv4_network_rows = presenter_host_ipv4_overview_rows(host) %>
+  % if ipv4_network_rows:
     <table class="net_overview">
       <tr>
         <th>IPv4 Networks</th>
@@ -851,8 +851,8 @@ def static_asset_data_uri(data_dir, *parts):
     </table>
   % endif
 
-  <% interface_details = presenter_host_interface_details(host) %>
-  % if len(interface_details) > 0:
+  <% interface_detail_rows = presenter_host_interface_detail_rows(host) %>
+  % if interface_detail_rows:
     <h5 class="toggle-collapse ${collapsed_class}">Interface details</h5>
     <div class="collapsable ${collapsed_class}">
     <table class="net_iface_details">
@@ -860,18 +860,7 @@ def static_asset_data_uri(data_dir, *parts):
         <th>Interface details</th>
         <td>
           <table>
-            % for iface in interface_details:
-              <tr>
-                <th>${iface['name']}</th>
-                <td>
-                  % if isinstance(iface['details'], dict):
-                    ${r_dict(iface['details'])}
-                  % else:
-                    No information available
-                  % endif
-                </td>
-              </tr>
-            % endfor
+            ${render_detail_rows(interface_detail_rows)}
           </table>
         </td>
       </tr>

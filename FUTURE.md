@@ -41,7 +41,7 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 53 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 56 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -299,6 +299,9 @@ Audit status:
 - `html_fancy_defs.html` now also uses presenter-owned ordering for the
   `Groups` section and presenter-owned row payloads for the `Custom variables`
   section instead of sorting and branching over hostvars inline
+- `html_fancy_defs.html` now also uses presenter-owned network section payloads
+  for deciding when to show IPv4 overview data and for rendering interface
+  detail rows, instead of branching on Windows and dict availability inline
 - `test/test.py` now exercises sparse-fact rendering across:
   - `markdown`
   - `html_fancy`
@@ -395,6 +398,9 @@ Audit status:
 - the presenter layer now also centralizes:
   - sorted custom-variable detail rows for inventory-derived `hostvars`
   - sorted group lists reused by both summary and detailed fancy-HTML sections
+- the presenter layer now also centralizes:
+  - whether a host should expose an IPv4 overview table at all
+  - interface-detail rows ready for direct detail-table rendering
 - `csv.tpl` and `txt_table.tpl` now delegate their repeated summary-column
   extraction logic to that presenter layer
 - `markdown.tpl`, `html_fancy_defs.html`, and `sql.tpl` now reuse that

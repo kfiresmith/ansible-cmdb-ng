@@ -240,6 +240,22 @@ def host_interface_details(host):
     return []
 
 
+def host_ipv4_overview_rows(host):
+    if _facts(host).get('ansible_os_family', '') == 'Windows':
+        return []
+    return host_ipv4_network_rows(host)
+
+
+def host_interface_detail_rows(host):
+    rows = []
+    for iface in host_interface_details(host):
+        details = iface.get('details')
+        if not isinstance(details, dict):
+            details = 'No information available'
+        rows.append({'label': iface.get('name', 'Unknown'), 'value': details})
+    return rows
+
+
 def host_general_rows(host):
     facts = _facts(host)
     return [

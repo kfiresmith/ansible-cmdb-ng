@@ -23,7 +23,7 @@ durable place that shows both what is already done and what still needs work.
 | `P2` | [Split CLI from library code cleanly](#split-cli-from-library-code-cleanly) | Completed |
 | `P2` | [Remove Python 2 support and compatibility baggage](#remove-python-2-support-and-compatibility-baggage) | Completed |
 | `P2` | [Clean up docs and release workflow](#clean-up-docs-and-release-workflow) | Completed |
-| `P2` | [Align HTML templates with WHOI brand kit](#align-html-templates-with-whoi-brand-kit) | Not started |
+| `P2` | [Align HTML templates with WHOI brand kit](#align-html-templates-with-whoi-brand-kit) | Partially completed |
 | `Phase A` | [Build a normalized export foundation](#phase-a-normalized-export-foundation) | Not started |
 | `Phase B` | [Introduce a pluggable sink layer](#phase-b-pluggable-sink-layer) | Not started |
 | `Phase C` | [Add a PostgreSQL writer](#phase-c-postgresql-writer) | Not started |
@@ -32,8 +32,8 @@ durable place that shows both what is already done and what still needs work.
 
 ## Current Focus
 
-- merge hardening
-- wrap the remaining P1 partials before the queued WHOI HTML branding pass
+- the WHOI HTML branding pass now that the P1 partials are wrapped
+- deciding how far to push branding into static assets versus template CSS alone
 - the longer-term PostgreSQL and Django architecture
 
 ## Current Verification Baseline
@@ -511,12 +511,38 @@ Result:
 
 #### Align HTML templates with WHOI brand kit
 
-Status: Not started
+Status: Partially completed
 
 Goal:
 
 - update the shipped HTML outputs to use WHOI-approved colors, fonts, and
   related visual styling
+
+Audit status:
+
+- the shared `html_fancy_defs.html` stylesheet now uses WHOI-derived CSS custom
+  properties for the primary palette:
+  - dark blue `#041E42`
+  - bright blue `#00A9E0`
+  - blue `#0069B1`
+  - teal `#00B7BD`
+  - cool gray `#53565A`
+  - light neutrals `#BBBCBC` and `#E6E7E8`
+- the shared HTML header, footer, links, overview table, controls, and detail
+  sections now use those WHOI colors instead of the previous generic blues,
+  teals, and grays
+- the shared HTML templates now use WHOI-approved font stacks:
+  - `Tide Sans` first when available
+  - `Red Hat Display` as the approved substitute when remote fonts are allowed
+  - `Arial` as the compatibility fallback
+  - `Cormorant Garamond` as the approved serif accent face
+- remote Google Fonts loading is only enabled for non-`local_js` HTML output,
+  which preserves offline-friendly local output behavior while still improving
+  branded typography for normal hosted viewing
+- this work is grounded in the user-added local BrandKit files:
+  - `../ai-brandkit/brand/quick-rules.md`
+  - `../ai-brandkit/brand/colors/palette.md`
+  - `../ai-brandkit/brand/typography/typography.md`
 
 Planned scope:
 
@@ -527,11 +553,14 @@ Planned scope:
 - prefer implementation against concrete local BrandKit files rather than
   guessing colors or typography
 
-Checkpoint note:
+What is still incomplete:
 
-- start this after the remaining P1 partially completed items are wrapped and
-  after the user-added WHOI AI BrandKit is available in the workspace so the
-  styling can follow real design references
+- the current pass is template-CSS-only and does not yet refresh related static
+  image assets or branding-specific imagery
+- the HTML outputs do not yet include a WHOI-specific logo treatment or
+  background imagery strategy
+- the broader HTML visual system still needs a follow-through pass for spacing,
+  hierarchy, and component polish after the base palette/type update
 
 ## GitHub Backlog Triage
 

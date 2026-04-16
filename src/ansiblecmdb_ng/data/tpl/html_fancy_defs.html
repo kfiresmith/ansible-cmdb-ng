@@ -212,75 +212,413 @@ def static_asset_data_uri(data_dir, *parts):
       table { border-collapse: collapse; border-spacing: 0; }
 
       /* ansible-cmdb-ng */
-      *, body { font-family: sans-serif; font-weight: lighter; }
-      a { text-decoration: none; }
-      b { font-weight: bold; }
-      p { margin-bottom: 1em; }
+      % if local_js is False:
+      @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Red+Hat+Display:wght@400;500;700;800&display=swap');
+      % endif
 
-      header { position: fixed; top: 0px; left: 0px; right: 0px; background-color: #0071b8; overflow: auto; color: #E0E0E0; padding: 15px; z-index: 1000; }
-      header h1 { font-size: x-large; float: left; line-height: 32px; font-weight: bold; }
-      header #clear_settings { float: right; line-height: 32px; font-size: small; margin-left: 12px; }
-      header #clear_settings a { color: #FFFFFF; font-weight: bold; padding: 6px; background-color: #0090F0; box-shadow: 2px 2px 0px 0px rgba(0,0,0,0.15); }
-      header #generated { float: right; line-height: 32px; font-size: small; }
-      header #top { display: none; }
-      header #top a { line-height: 32px; margin-left: 64px; color: #FFFFFF; border-bottom: 1px solid #909090; }
-      header #generated .detail { font-weight: bold; }
+      :root {
+        --whoi-navy: #041E42;
+        --whoi-bright: #00A9E0;
+        --whoi-blue: #0069B1;
+        --whoi-teal: #00B7BD;
+        --whoi-gray-700: #53565A;
+        --whoi-gray-400: #BBBCBC;
+        --whoi-gray-200: #E6E7E8;
+        --whoi-white: #FFFFFF;
+        --whoi-coral: #EE5340;
+        --font-brand-sans: "Tide Sans", "Red Hat Display", Arial, sans-serif;
+        --font-brand-display: "Dharma Gothic M", "Tide Sans", "Red Hat Display", Arial, sans-serif;
+        --font-brand-serif: "Cormorant Garamond", Georgia, serif;
+        --shadow-soft: 0 18px 40px rgba(4, 30, 66, 0.08);
+        --shadow-chip: 0 10px 20px rgba(4, 30, 66, 0.14);
+      }
 
-      footer { display: block; position: fixed; bottom: 0px; right: 0px; left: 0px; background-color: #d5d5d5; overflow: auto; color: #505050; padding: 4px; font-size: x-small; text-align: right; padding-right: 8px; }
-      footer a { font-weight: bold; text-decoration: none; color: #202020; }
+      html {
+        background:
+          linear-gradient(180deg, rgba(0, 169, 224, 0.08) 0%, rgba(230, 231, 232, 0.18) 220px, #FFFFFF 520px);
+      }
 
-      #col_toggles { margin: 32px; margin-top: 100px; }
-      #col_toggles h2 { display: block; font-size: 1.4em; margin-bottom: 32px; color: #606060; }
-      #col_toggle_buttons { margin-left: 32px; font-weight: normal; line-height: 40px; }
-      #col_toggles a { line-height: 40px; }
-      #col_toggles a { display: inline-block; background-color: #009688; line-height: 32px; padding: 0px 15px 0px 15px; margin-right: 6px; box-shadow: 2px 2px 0px 0px rgba(0,0,0,0.35); color: #FFFFFF; }
-      #col_toggles a.col-invisible { background-color: #B0B0B0; box-shadow: 0 0px 0px 0; }
+      *, body {
+        font-family: var(--font-brand-sans);
+        font-weight: 400;
+      }
 
-      #host_overview { margin: 32px; }
-      #host_overview h2 { display: block; font-size: 1.4em; color: #606060; }
-      #host_overview_tbl_wrapper{ margin-left: 16px; }
-      #host_overview table { width: 100%; clear: both; }
-      #host_overview tr { border-bottom: 1px solid #F0F0F0; }
-      #host_overview tr:hover { background-color: #F0F0F0; }
-      #host_overview thead th { text-align: left; color: #707070; padding: 16px 0px 8px 16px; border-bottom: 1px solid #C0C0C0; font-weight: bold; cursor: pointer; background-repeat: no-repeat; background-position: center right; background-image: url("${static_asset_data_uri(data_dir, 'images', 'sort_both.png') if inline_local_assets else res_url + '/images/sort_both.png'}"); }
-      #host_overview thead th.sorting_desc { background-image: url("${static_asset_data_uri(data_dir, 'images', 'sort_desc.png') if inline_local_assets else res_url + '/images/sort_desc.png'}"); }
-      #host_overview thead th.sorting_asc { background-image: url("${static_asset_data_uri(data_dir, 'images', 'sort_asc.png') if inline_local_assets else res_url + '/images/sort_asc.png'}"); }
-      #host_overview tbody td { color: #000000; padding: 8px 12px 8px 12px; }
-      #host_overview tbody a { text-decoration: none; color: #005c9d; }
-      #host_overview_tbl_filter { float: right; color: #808080; padding-bottom: 32px; }
-      #host_overview_tbl_filter label input { margin-left: 12px; }
-      #host_overview_tbl_filter #filter_link a { color: #000000; background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoUlEQVR4Xu2TIQ6EMBBF/+4dOUBFBYoboBHoBsuRUCgcnpDg3/Y7ICQVK3ebvPxJ30xH9QXom/PO/PoDAjSOY8pwIwFFr2EYUobjONj33bjGd3Ylr77v2bYNp7Hwhifs3HOeUdu2LMuCE1DXdedtl612cJ1R0zRM04TT1HVNjPERO/ecZxRCSBnmeWZdV+Ma39mVvABVVZUy3EhA0f//gvQB4y08WIiD/goAAAAASUVORK5CYII=) no-repeat left center; padding: 5px 0 5px 25px; }
-      #host_overview_tbl_info { margin-top: 16px; color: #C0C0C0; }
-      #host_overview .bar { clear: both; margin-bottom: 1px; }
-      #host_overview .prog_bar_full { float: left; display: block; height: 12px; border: 1px solid #000000; padding: 1px; margin-right: 4px; color: white; text-align: center; }
-      #host_overview .prog_bar_used { display: block; height: 12px; background-color: #8F4040; }
-      #host_overview tbody td.error a { color: #FF0000; }
-      #host_overview span.usage_detail { color: #606060; }
-      #host_overview .error { color: #FF0000; }
+      body {
+        line-height: 1.5;
+        color: var(--whoi-gray-700);
+        background:
+          radial-gradient(circle at top right, rgba(0, 183, 189, 0.10), transparent 28%),
+          radial-gradient(circle at top left, rgba(0, 105, 177, 0.10), transparent 24%);
+      }
 
-      #hosts { margin-left: 32px; margin-bottom: 120px; }
-      #hosts .toggle-collapse { cursor: pointer; }
-      #hosts a.toggle-all { margin-top: 20px; display: inline-block; color: #0080FF; }
-      #hosts a { color: #005c9d; }
-      #hosts p.desc { color: #303030; margin-bottom: 32px; max-width: 800px; }
-      #hosts h3.collapsed::before { color: #505050; margin-right: 16px; content: "⊞";  font-weight: 200; font-size: large; }
-      #hosts h3.uncollapsed::before { color: #505050; margin-right: 16px; content: "⊟";  font-weight: 200; font-size: large;}
-      #hosts h4.collapsed::before { color: #505050; margin-right: 16px; content: "⊞";  font-weight: 200; font-size: large;}
-      #hosts h4.uncollapsed::before { color: #505050; margin-right: 16px; content: "⊟"; font-weight: 200; font-size: large;}
-      #hosts h5.collapsed::before { color: #505050; margin-right: 16px; content: "⊞";  font-weight: 200; font-size: large;}
-      #hosts h5.uncollapsed::before { color: #505050; margin-right: 16px; content: "⊟"; font-weight: 200; font-size: large;}
-      #hosts div.collapsable { margin-left: 16px; }
-      #hosts div.collapsed { display: none; }
-      #hosts h3.uncollapsed { line-height: 1.5em; font-size: xx-large; border-bottom: 1px solid #D0D0D0; }
-      #hosts h3.collapsed {  line-height: 1.5em; font-size: xx-large; }
-      #hosts h4 { font-size: large; font-weight: bold; color: #404040; margin-top: 32px; margin-bottom: 32px; }
-      #hosts h5 { font-weight: bold; color: #404040; margin-top: 32px; margin-bottom: 32px; }
-      #hosts th { text-align: left; color: #808080; padding-bottom: 10px; }
-      #hosts td { padding-left: 16px; color: #303030; padding-bottom: 10px; }
-      #hosts ul { list-style: square; margin-left: 48px; }
-      #hosts table.net_overview td, #hosts table.net_overview th { text-align: left; padding: 0px 0px 8px 16px; margin: 0px; }
-      #hosts table.net_overview { margin: 16px 0px 16px 0px; }
-      #hosts .error { color: #FF0000; }
+      a {
+        color: var(--whoi-blue);
+        text-decoration: none;
+      }
+
+      a:hover {
+        color: var(--whoi-bright);
+      }
+
+      b,
+      strong {
+        font-weight: 700;
+      }
+
+      p {
+        margin-bottom: 1em;
+      }
+
+      header {
+        position: fixed;
+        top: 0px;
+        left: 0px;
+        right: 0px;
+        overflow: auto;
+        padding: 18px 20px;
+        z-index: 1000;
+        color: var(--whoi-white);
+        background:
+          linear-gradient(135deg, rgba(0, 169, 224, 0.18), transparent 28%),
+          linear-gradient(90deg, var(--whoi-navy), #072a55 64%, var(--whoi-blue));
+        box-shadow: 0 16px 32px rgba(4, 30, 66, 0.22);
+      }
+
+      header h1 {
+        float: left;
+        line-height: 32px;
+        font-family: var(--font-brand-display);
+        font-size: 1.65rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+
+      header #clear_settings {
+        float: right;
+        line-height: 32px;
+        font-size: 0.85rem;
+        margin-left: 12px;
+      }
+
+      header #clear_settings a {
+        color: var(--whoi-white);
+        font-weight: 700;
+        padding: 8px 12px;
+        background-color: rgba(0, 169, 224, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        box-shadow: var(--shadow-chip);
+      }
+
+      header #generated {
+        float: right;
+        line-height: 32px;
+        font-size: 0.85rem;
+      }
+
+      header #top {
+        display: none;
+      }
+
+      header #top a {
+        line-height: 32px;
+        margin-left: 40px;
+        color: var(--whoi-white);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+      }
+
+      header #generated .detail {
+        font-weight: 700;
+      }
+
+      footer {
+        display: block;
+        position: fixed;
+        bottom: 0px;
+        right: 0px;
+        left: 0px;
+        overflow: auto;
+        padding: 8px 12px;
+        font-size: 0.72rem;
+        text-align: right;
+        color: var(--whoi-gray-700);
+        background-color: rgba(230, 231, 232, 0.94);
+        border-top: 1px solid rgba(83, 86, 90, 0.16);
+        backdrop-filter: blur(8px);
+      }
+
+      footer a {
+        color: var(--whoi-navy);
+        font-weight: 700;
+      }
+
+      #col_toggles {
+        margin: 32px;
+        margin-top: 112px;
+      }
+
+      #col_toggles h2,
+      #host_overview h2 {
+        display: block;
+        font-family: var(--font-brand-display);
+        font-size: 1.45rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        color: var(--whoi-navy);
+      }
+
+      #col_toggles h2 {
+        margin-bottom: 24px;
+      }
+
+      #col_toggle_buttons {
+        margin-left: 32px;
+        font-weight: normal;
+        line-height: 40px;
+      }
+
+      #col_toggles a {
+        display: inline-block;
+        line-height: 32px;
+        padding: 0px 15px;
+        margin-right: 6px;
+        color: var(--whoi-white);
+        background: linear-gradient(135deg, var(--whoi-blue), var(--whoi-teal));
+        box-shadow: var(--shadow-chip);
+      }
+
+      #col_toggles a.col-invisible {
+        background: var(--whoi-gray-400);
+        box-shadow: none;
+      }
+
+      #host_overview {
+        margin: 32px;
+      }
+
+      #host_overview_tbl_wrapper {
+        margin-top: 24px;
+        margin-left: 16px;
+        padding: 18px 18px 8px 18px;
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid rgba(187, 188, 188, 0.42);
+        box-shadow: var(--shadow-soft);
+      }
+
+      #host_overview table {
+        width: 100%;
+        clear: both;
+      }
+
+      #host_overview tr {
+        border-bottom: 1px solid rgba(187, 188, 188, 0.35);
+      }
+
+      #host_overview tr:hover {
+        background-color: rgba(0, 169, 224, 0.06);
+      }
+
+      #host_overview thead th {
+        text-align: left;
+        color: var(--whoi-navy);
+        padding: 16px 0px 10px 16px;
+        border-bottom: 2px solid rgba(0, 105, 177, 0.18);
+        font-weight: 700;
+        cursor: pointer;
+        background-repeat: no-repeat;
+        background-position: center right;
+        background-image: url("${static_asset_data_uri(data_dir, 'images', 'sort_both.png') if inline_local_assets else res_url + '/images/sort_both.png'}");
+      }
+
+      #host_overview thead th.sorting_desc {
+        background-image: url("${static_asset_data_uri(data_dir, 'images', 'sort_desc.png') if inline_local_assets else res_url + '/images/sort_desc.png'}");
+      }
+
+      #host_overview thead th.sorting_asc {
+        background-image: url("${static_asset_data_uri(data_dir, 'images', 'sort_asc.png') if inline_local_assets else res_url + '/images/sort_asc.png'}");
+      }
+
+      #host_overview tbody td {
+        color: var(--whoi-gray-700);
+        padding: 10px 12px;
+      }
+
+      #host_overview tbody a {
+        color: var(--whoi-blue);
+      }
+
+      #host_overview_tbl_filter {
+        float: right;
+        color: var(--whoi-gray-700);
+        padding-bottom: 24px;
+      }
+
+      #host_overview_tbl_filter label input {
+        margin-left: 12px;
+        padding: 6px 10px;
+        border: 1px solid rgba(187, 188, 188, 0.9);
+      }
+
+      #host_overview_tbl_filter #filter_link a {
+        color: var(--whoi-navy);
+        background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoUlEQVR4Xu2TIQ6EMBBF/+4dOUBFBYoboBHoBsuRUCgcnpDg3/Y7ICQVK3ebvPxJ30xH9QXom/PO/PoDAjSOY8pwIwFFr2EYUobjONj33bjGd3Ylr77v2bYNp7Hwhifs3HOeUdu2LMuCE1DXdedtl612cJ1R0zRM04TT1HVNjPERO/ecZxRCSBnmeWZdV+Ma39mVvABVVZUy3EhA0f//gvQB4y08WIiD/goAAAAASUVORK5CYII=) no-repeat left center;
+        padding: 5px 0 5px 25px;
+      }
+
+      #host_overview_tbl_info {
+        margin-top: 16px;
+        color: var(--whoi-gray-400);
+      }
+
+      #host_overview .bar {
+        clear: both;
+        margin-bottom: 1px;
+      }
+
+      #host_overview .prog_bar_full {
+        float: left;
+        display: block;
+        height: 12px;
+        border: 1px solid rgba(4, 30, 66, 0.45);
+        padding: 1px;
+        margin-right: 4px;
+        color: var(--whoi-white);
+        text-align: center;
+      }
+
+      #host_overview .prog_bar_used {
+        display: block;
+        height: 12px;
+        background: linear-gradient(90deg, var(--whoi-blue), var(--whoi-teal));
+      }
+
+      #host_overview tbody td.error a,
+      #host_overview .error,
+      #hosts .error {
+        color: var(--whoi-coral);
+      }
+
+      #host_overview span.usage_detail {
+        color: var(--whoi-gray-700);
+      }
+
+      #hosts {
+        margin-left: 32px;
+        margin-bottom: 120px;
+      }
+
+      #hosts .toggle-collapse {
+        cursor: pointer;
+      }
+
+      #hosts a.toggle-all {
+        margin-top: 20px;
+        display: inline-block;
+        color: var(--whoi-blue);
+      }
+
+      #hosts a {
+        color: var(--whoi-blue);
+      }
+
+      #hosts p.desc {
+        color: var(--whoi-gray-700);
+        margin-bottom: 32px;
+        max-width: 800px;
+      }
+
+      #hosts h3.collapsed::before,
+      #hosts h3.uncollapsed::before,
+      #hosts h4.collapsed::before,
+      #hosts h4.uncollapsed::before,
+      #hosts h5.collapsed::before,
+      #hosts h5.uncollapsed::before {
+        color: var(--whoi-bright);
+        margin-right: 16px;
+        font-weight: 200;
+        font-size: large;
+      }
+
+      #hosts h3.collapsed::before,
+      #hosts h4.collapsed::before,
+      #hosts h5.collapsed::before {
+        content: "⊞";
+      }
+
+      #hosts h3.uncollapsed::before,
+      #hosts h4.uncollapsed::before,
+      #hosts h5.uncollapsed::before {
+        content: "⊟";
+      }
+
+      #hosts div.collapsable {
+        margin-left: 16px;
+      }
+
+      #hosts div.collapsed {
+        display: none;
+      }
+
+      #hosts h3.uncollapsed,
+      #hosts h3.collapsed {
+        line-height: 1.5em;
+        font-family: var(--font-brand-display);
+        font-size: 2rem;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        color: var(--whoi-navy);
+      }
+
+      #hosts h3.uncollapsed {
+        border-bottom: 2px solid rgba(0, 105, 177, 0.18);
+      }
+
+      #hosts h4,
+      #hosts h5 {
+        font-family: var(--font-brand-sans);
+        font-weight: 700;
+        color: var(--whoi-navy);
+        margin-top: 32px;
+        margin-bottom: 24px;
+      }
+
+      #hosts h4 {
+        font-size: 1.2rem;
+      }
+
+      #hosts h5 {
+        font-size: 1rem;
+      }
+
+      #hosts th {
+        text-align: left;
+        color: var(--whoi-gray-700);
+        padding-bottom: 10px;
+        font-weight: 700;
+      }
+
+      #hosts td {
+        padding-left: 16px;
+        color: var(--whoi-gray-700);
+        padding-bottom: 10px;
+      }
+
+      #hosts ul {
+        list-style: square;
+        margin-left: 48px;
+      }
+
+      #hosts table.net_overview {
+        margin: 16px 0px;
+      }
+
+      #hosts table.net_overview td,
+      #hosts table.net_overview th {
+        text-align: left;
+        padding: 0px 0px 8px 16px;
+        margin: 0px;
+      }
     </style>
     <!-- DataTables assets -->
     % if local_js is False:

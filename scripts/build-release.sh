@@ -7,7 +7,8 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 ROOT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 DIST_DIR="$ROOT_DIR/dist"
 BUILD_DIR="$ROOT_DIR/build/release"
-REVISION_FILE="$ROOT_DIR/.build-release-revision"
+REVISION_SEED_FILE="$ROOT_DIR/.build-release-revision"
+REVISION_STATE_FILE="$ROOT_DIR/.build-release-revision.local"
 
 MODE="${1:-all}"
 
@@ -31,11 +32,12 @@ PY
 mkdir -p "$DIST_DIR"
 
 BUILD_REVISION=$(
-    python3 - <<'PY' "$REVISION_FILE" "${ANSIBLE_CMDB_NG_BUILD_REVISION:-}"
+    python3 - <<'PY' "$REVISION_SEED_FILE" "$REVISION_STATE_FILE" "${ANSIBLE_CMDB_NG_BUILD_REVISION:-}"
 import sys
 
-revision_file = sys.argv[1]
-override = sys.argv[2].strip()
+seed_file = sys.argv[1]
+state_file = sys.argv[2]
+override = sys.argv[3].strip()
 
 if override:
     value = override
@@ -47,10 +49,16 @@ if override:
 
 highest = 0
 try:
-    with open(revision_file, "r", encoding="utf8") as handle:
+    with open(seed_file, "r", encoding="utf8") as handle:
         highest = int(handle.read().strip() or "0")
 except FileNotFoundError:
     highest = 0
+
+try:
+    with open(state_file, "r", encoding="utf8") as handle:
+        highest = max(highest, int(handle.read().strip() or "0"))
+except FileNotFoundError:
+    highest = highest
 
 print(f"r{highest + 1}")
 PY
@@ -145,7 +153,7 @@ case "$MODE" in
         ;;
 esac
 
-printf '%s\n' "${BUILD_REVISION#r}" > "$REVISION_FILE"
+printf '%s\n' "${BUILD_REVISION#r}" > "$REVISION_STATE_FILE"
 
 echo "Built release artifacts in $DIST_DIR"
 echo "Build version: $BUILD_VERSION"

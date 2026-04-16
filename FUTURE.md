@@ -513,9 +513,9 @@ Audit status:
   `r2`, etc. for local artifacts instead of timestamp-heavy filenames, while
   still emitting Python- and Debian-compatible versions
 - `build-release.sh` now also clears older wheel and `.deb` artifacts from
-  `dist/` before each rebuild while keeping revision continuity from a tracked
-  `.build-release-revision` seed plus an ignored local
-  `.build-release-revision.local` state file
+  `dist/` before each rebuild while advancing the tracked
+  `.build-release-revision` counter so package revisions keep moving forward
+  across developer checkouts
 - explicit template names with extensions such as `-t html_fancy_split.py` and
   `-t html_fancy.tpl` now resolve correctly in installed-package runs instead of
   being looked up as `.py.py` / `.tpl.tpl`

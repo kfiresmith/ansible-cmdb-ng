@@ -72,9 +72,10 @@ For Debian and wheel release artifacts, use the maintained helper:
 
 That helper now emits short revisioned artifact versions such as
 `0.dev0+r1` / `0~dev0+r1` instead of timestamp-suffixed filenames, and it
-auto-increments from a tracked `.build-release-revision` baseline plus an
-ignored local `.build-release-revision.local` state file while removing older
-wheel and `.deb` artifacts from `dist/` before each rebuild.
+auto-increments by updating the tracked `.build-release-revision` file while
+removing older wheel and `.deb` artifacts from `dist/` before each rebuild.
+That keeps package revisions monotonically increasing across developer
+checkouts as long as release-build commits are shared.
 
 # Testing
 

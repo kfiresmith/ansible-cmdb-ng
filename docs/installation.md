@@ -225,11 +225,10 @@ artifacts instead of timestamps, for example:
 - `ansible-cmdb-ng_0~dev0+r1_all.deb`
 
 Each run removes older wheel and `.deb` artifacts for the selected build mode
-before writing the new ones, so `dist/` stays uncluttered. The repo-tracked
-`.build-release-revision` file now acts as the shared baseline seed, while the
-ignored local `.build-release-revision.local` file records the newest build
-made from your checkout. That keeps revisions moving forward across rebuilds
-without dirtying the repo every time. You can override it explicitly with
+before writing the new ones, so `dist/` stays uncluttered. The helper also
+advances the tracked `.build-release-revision` file on every build so package
+revisions keep moving forward across developer checkouts instead of resetting
+per machine. You can override it explicitly with
 `ANSIBLE_CMDB_NG_BUILD_REVISION`, for example:
 
     ANSIBLE_CMDB_NG_BUILD_REVISION=7 ./scripts/build-release.sh

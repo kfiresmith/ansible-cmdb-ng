@@ -24,7 +24,7 @@ durable place that shows both what is already done and what still needs work.
 | `P2` | [Remove Python 2 support and compatibility baggage](#remove-python-2-support-and-compatibility-baggage) | Completed |
 | `P2` | [Clean up docs and release workflow](#clean-up-docs-and-release-workflow) | Completed |
 | `P2` | [Align HTML templates with WHOI brand kit](#align-html-templates-with-whoi-brand-kit) | Completed |
-| `Phase A` | [Build a normalized export foundation](#phase-a-normalized-export-foundation) | Not started |
+| `Phase A` | [Build a normalized export foundation](#phase-a-normalized-export-foundation) | Partially completed |
 | `Phase B` | [Introduce a pluggable sink layer](#phase-b-pluggable-sink-layer) | Not started |
 | `Phase C` | [Add a PostgreSQL writer](#phase-c-postgresql-writer) | Not started |
 | `Phase D` | [Shape the schema for Django](#phase-d-schema-shaped-for-django) | Not started |
@@ -32,7 +32,8 @@ durable place that shows both what is already done and what still needs work.
 
 ## Current Focus
 
-- the longer-term PostgreSQL and Django architecture
+- Phase A normalized export work now that packaging and HTML hardening are in a
+  good state
 - deciding how to phase the normalized export and direct PostgreSQL write work
 - preparing for the eventual Django-facing data model without jumping into
   Phase D prematurely
@@ -42,7 +43,7 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 69 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 72 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -753,9 +754,28 @@ Deliverables:
 
 Status:
 
-- not started
-- this is the first architecture phase I would implement after the current
-  correctness and rendering hardening work
+- partially completed
+
+Audit status:
+
+- `ansiblecmdb_ng.normalized` now introduces a first normalized dataclass layer
+  with `HostSummaryRecord`
+- host-summary normalization now lives in one Python place instead of being
+  reconstructed ad hoc by the SQL template
+- `sql.tpl` now consumes normalized host summary records rather than calling
+  raw host presenter helpers inline for each field
+- `test/test.py` now covers:
+  - normalized host-summary values for Windows-style host data
+  - deterministic ordering of normalized host summary output
+  - the existing SQL-render regression path on top of the normalized records
+
+What is still incomplete:
+
+- only the host summary slice is normalized so far; related collections such as
+  groups, interfaces, addresses, mounts, and provenance remain future work
+- other renderers still consume raw host dicts and presenter helpers directly
+- output escaping is still template-driven rather than centralized in the
+  normalized layer
 
 #### Phase B: pluggable sink layer
 

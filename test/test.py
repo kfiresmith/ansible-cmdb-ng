@@ -15,6 +15,7 @@ ROOT_DIR = TEST_DIR.parent
 import ansiblecmdb_ng
 from ansiblecmdb_ng.cli import load_exclude_vars_file, parse_exclude_vars, resolve_exclude_vars
 from ansiblecmdb_ng.parser import HostsParser
+from ansiblecmdb_ng.normalized import HostSummaryRecord, normalize_host_summary, normalized_host_summaries
 from ansiblecmdb_ng.presenter import (
     column_values,
     host_all_ipv6,
@@ -764,6 +765,65 @@ class UtilityTestCase(unittest.TestCase):
             },
         )
         self.assertEqual(hardware_rows[-1], {"label": "Swap free mb", "value": 1024})
+
+    def testNormalizeHostSummaryUsesPresenterRules(self):
+        host = {
+            "name": "winhost.local",
+            "ansible_facts": {
+                "ansible_fqdn": "winhost.local",
+                "ansible_os_family": "Windows",
+                "ansible_distribution": "Windows",
+                "ansible_distribution_version": "2022",
+                "ansible_ip_addresses": ["fe80::1", "192.168.50.20"],
+                "ansible_system": "Win32NT",
+                "ansible_kernel": "10.0.20348",
+                "ansible_architecture": "x86_64",
+                "ansible_userspace_architecture": "64-bit",
+                "ansible_virtualization_type": "hyperv",
+                "ansible_virtualization_role": "guest",
+                "ansible_processor": ["0", "Intel Xeon"],
+                "ansible_processor_vcpus": 8,
+                "ansible_memtotal_mb": 8192,
+                "ansible_mounts": [
+                    {
+                        "mount": "/",
+                        "size_total": 10 * 1073741824,
+                        "size_available": 3 * 1073741824,
+                    }
+                ],
+            },
+        }
+        self.assertEqual(
+            normalize_host_summary(host),
+            HostSummaryRecord(
+                name="winhost.local",
+                fqdn="winhost.local",
+                main_ip="192.168.50.20",
+                os_name="Windows",
+                os_version="2022",
+                system_type="Win32NT",
+                kernel="10.0.20348",
+                arch_hardware="x86_64",
+                arch_userspace="64-bit",
+                virt_type="hyperv",
+                virt_role="guest",
+                cpu_type="Intel Xeon",
+                vcpus=8,
+                ram_gib=8.0,
+                root_disk_total_gib=10.0,
+                root_disk_free_gib=3.0,
+            ),
+        )
+
+    def testNormalizedHostSummariesAreSortedByHostname(self):
+        hosts = {
+            "z.local": {"name": "z.local", "ansible_facts": {}},
+            "a.local": {"name": "a.local", "ansible_facts": {}},
+        }
+        self.assertEqual(
+            [record.name for record in normalized_host_summaries(hosts)],
+            ["a.local", "z.local"],
+        )
 
     def testPresenterBuildsOperatingSystemRows(self):
         host = {

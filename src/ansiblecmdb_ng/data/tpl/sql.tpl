@@ -1,21 +1,5 @@
 <%
-from ansiblecmdb_ng.presenter import (
-    host_arch_hardware,
-    host_arch_userspace,
-    host_cpu_type,
-    host_fqdn,
-    host_kernel,
-    host_main_ip,
-    host_os_name,
-    host_os_version,
-    host_ram_gib,
-    host_root_disk_free_gib,
-    host_root_disk_total_gib,
-    host_system_type,
-    host_vcpus,
-    host_virt_role,
-    host_virt_type,
-)
+from ansiblecmdb_ng.normalized import normalized_host_summaries
 %>
 DROP TABLE IF EXISTS hosts;
 CREATE TABLE hosts (
@@ -37,7 +21,7 @@ CREATE TABLE hosts (
     disk_free FLOAT
 );
 
-% for hostname, host in sorted(hosts.items()):
+% for host in normalized_host_summaries(hosts):
     INSERT INTO hosts (
         name,
         fqdn,
@@ -56,21 +40,21 @@ CREATE TABLE hosts (
         disk_total,
         disk_free
     ) VALUES (
-        "${host.get('name', 'Unknown')}",
-        "${host_fqdn(host)}",
-        "${host_main_ip(host)}",
-        "${host_os_name(host)}",
-        "${host_os_version(host)}",
-        "${host_system_type(host)}",
-        "${host_kernel(host)}",
-        "${host_arch_hardware(host)}",
-        "${host_arch_userspace(host)}",
-        "${host_virt_type(host)}",
-        "${host_virt_role(host)}",
-        "${host_cpu_type(host)}",
-        ${host_vcpus(host)},
-        ${host_ram_gib(host, decimals=1)},
-        ${host_root_disk_total_gib(host)},
-        ${host_root_disk_free_gib(host)}
+        "${host.name}",
+        "${host.fqdn}",
+        "${host.main_ip}",
+        "${host.os_name}",
+        "${host.os_version}",
+        "${host.system_type}",
+        "${host.kernel}",
+        "${host.arch_hardware}",
+        "${host.arch_userspace}",
+        "${host.virt_type}",
+        "${host.virt_role}",
+        "${host.cpu_type}",
+        ${host.vcpus},
+        ${host.ram_gib},
+        ${host.root_disk_total_gib},
+        ${host.root_disk_free_gib}
     );
 %endfor

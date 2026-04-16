@@ -14,7 +14,7 @@ durable place that shows both what is already done and what still needs work.
 | `P1` | [Fix `--limit` parsing](#fix-limit-parsing) | Completed |
 | `P1` | [Fix parser comments and `:vars` handling](#fix-parser-comments-and-vars-handling) | Completed |
 | `P1` | [Stop nondeterministic traversal order](#stop-nondeterministic-traversal-order) | Completed |
-| `P1` | [Fix deep merge semantics](#fix-deep-merge-semantics) | Partially completed |
+| `P1` | [Fix deep merge semantics](#fix-deep-merge-semantics) | Completed |
 | `P1` | [Improve dynamic inventory support](#improve-dynamic-inventory-support) | Completed |
 | `P1` | [Make rendering robust to partial facts](#make-rendering-robust-to-partial-facts) | Completed |
 | `P1` | [Fix split-output templates to honor `output_dir`](#fix-split-output-templates-to-honor-output-dir) | Completed |
@@ -193,7 +193,7 @@ Result:
 
 #### Fix deep merge semantics
 
-Status: Partially completed
+Status: Completed
 
 Audit status:
 
@@ -237,14 +237,11 @@ Audit status:
   - ordered merge contexts for the precedence fixture host
   - ordered merge provenance for the precedence fixture host
 
-What is still incomplete:
+Follow-up:
 
 - provenance is captured as collector-side trace only; it is not yet normalized,
   persisted, or exposed in exported outputs
-
-Recommendation:
-
-- keep the remaining provenance work on the future-work list as hardening, not
+- keep that remaining provenance work on the future-work list as hardening, not
   as an unfixed crash
 
 #### Improve dynamic inventory support

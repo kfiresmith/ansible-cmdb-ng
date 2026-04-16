@@ -79,7 +79,7 @@ ansible-cmdb-ng out/ > overview.html
 You can also run directly from the repository without installing:
 
 ```bash
-PYTHONPATH=lib:src python3 src/ansible-cmdb-ng.py out/ > overview.html
+PYTHONPATH=src python3 src/ansible-cmdb-ng.py out/ > overview.html
 ```
 
 ## Local Documentation

@@ -25,7 +25,8 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$SCRIPT_PATH")" && pwd)
 PY_BIN="${PY_BIN:-python3}"
 
 if ! command -v "$PY_BIN" >/dev/null 2>&1; then
-    PY_BIN="python"
+    printf '%s\n' "Could not find '$PY_BIN'. Set PY_BIN or install python3." >&2
+    exit 1
 fi
 
 exec "$PY_BIN" "$SCRIPT_DIR/ansible-cmdb-ng.py" "$@"

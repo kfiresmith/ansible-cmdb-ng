@@ -47,7 +47,7 @@ inventory files.
 If you want to run ansible-cmdb-ng directly from the Git repo:
 
     $ cd ansible-cmdb-ng
-    $ export PYTHONPATH=lib:src
+    $ export PYTHONPATH=src
     $ python3 src/ansible-cmdb-ng.py --help
 
 For an editable install instead:
@@ -96,13 +96,13 @@ build shown above.
 
 Run the test suite from the repository root:
 
-    $ PYTHONPATH=lib:src python3 -m unittest discover -s test -p '*.py'
+    $ PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'
 
 Generate a few smoke-test outputs from the example data:
 
-    $ PYTHONPATH=lib:src python3 src/ansible-cmdb-ng.py example/out > ~/cmdb.html
-    $ PYTHONPATH=lib:src python3 src/ansible-cmdb-ng.py -i example/hosts example/out > ~/cmdb.html
-    $ PYTHONPATH=lib:src python3 src/ansible-cmdb-ng.py -t html_fancy_split -p output_dir=/tmp/cmdb,local_js=1 -i example/hosts example/out
+    $ PYTHONPATH=src python3 src/ansible-cmdb-ng.py example/out > ~/cmdb.html
+    $ PYTHONPATH=src python3 src/ansible-cmdb-ng.py -i example/hosts example/out > ~/cmdb.html
+    $ PYTHONPATH=src python3 src/ansible-cmdb-ng.py -t html_fancy_split -p output_dir=/tmp/cmdb,local_js=1 -i example/hosts example/out
 
 
 # License

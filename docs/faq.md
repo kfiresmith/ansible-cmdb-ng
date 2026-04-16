@@ -13,7 +13,9 @@ This is usually caused by where the Javascript assets are loaded from.
 
 For the single-file `html_fancy` template, the default `local_js=0` setting
 loads assets from the network and works best when the HTML is viewed over HTTP
-or HTTPS.
+or HTTPS. If you want a portable standalone HTML file instead, use
+`local_js=1`; the required JS and image assets are inlined into the generated
+document.
 
 For portable static output, prefer the split template and ask it to stage its
 own local assets:

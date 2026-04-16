@@ -8,9 +8,8 @@ Audit update on 2026-04-16:
   undone
 - several P0/P1 items are already implemented in this checkout and should be
   treated as completed, not future work
-- the remaining work is now concentrated in packaging cleanup, removal of
-  leftover Python 2 baggage, deeper template normalization, and the longer-term
-  Django/database architecture
+- the remaining work is now concentrated in packaging cleanup, deeper template
+  normalization, and the longer-term Django/database architecture
 
 Completed in this checkout:
 
@@ -19,7 +18,9 @@ Completed in this checkout:
 - fix parser handling of comments and `:vars` sections
 - sort most inventory and vars traversal for deterministic merges
 - fix split-output templates to honor `output_dir`
+- make single-file `html_fancy local_js=1` output portable by inlining assets
 - split CLI handling into `ansiblecmdb_ng.cli`
+- remove dead Python-2-only vendored modules so `compileall` passes
 
 Partially completed in this checkout:
 
@@ -28,9 +29,7 @@ Partially completed in this checkout:
 - deep merge hardening
 - dynamic inventory support
 - partial-fact rendering robustness
-- `local_js=1` asset handling
 - template logic reduction
-- Python 2 baggage removal
 - docs and release workflow cleanup
 
 ## Scope
@@ -53,10 +52,9 @@ Concrete local checks run:
 
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 19 tests pass
-- `python3 -m compileall src` -> still reports Python-2-only syntax in vendored
-  modules under `src/ansiblecmdb_ng/_vendor/` and a `SyntaxWarning` in
-  `jsonxs.py`
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 20 tests pass
+- `python3 -m compileall src` -> passes
+- `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 
 ## Executive Summary
 
@@ -68,7 +66,7 @@ the current unit test suite passes on Python 3.12.
 The biggest maintainability problems are:
 
 1. Packaging is improved but still partly tied to legacy version and wrapper assumptions.
-2. Vendored Python-2-era compatibility code still exists and still shows up in `compileall`.
+2. Vendored dependencies still increase maintenance burden even after the Python-2-only dead code cleanup.
 3. Dynamic inventory support is better, but still centers on legacy script execution rather than a modern inventory API.
 4. The rendering layer still embeds a lot of normalization and business logic in Mako templates.
 5. The test suite is now runnable, but still small and still repo-layout-centric.
@@ -76,7 +74,7 @@ The biggest maintainability problems are:
 
 My recommendation is to treat this as a staged modernization:
 
-1. Finish the partly completed packaging and Python-2-baggage cleanup.
+1. Finish the partly completed packaging, test-workflow, and docs cleanup.
 2. Harden the remaining parser, merge, and rendering edge cases.
 3. Introduce a structured internal data model that can feed both static templates and a future Django app.
 
@@ -272,19 +270,23 @@ Result:
 
 - issue `#250` should no longer be treated as untouched local work
 
-#### 11. Fix `local_js=1` asset handling [Partially completed]
+#### 11. Fix `local_js=1` asset handling [Completed]
 
 Audit status:
 
 - `html_fancy_split.py` now copies static assets into the output directory when
   `local_js=1`
-- docs describe that split-output behavior
+- single-file `html_fancy` now inlines the required JS and image assets when
+  `local_js=1`, so the generated HTML no longer depends on `file://` install
+  paths
+- `test/test.py` verifies that single-file local output does not contain
+  `file://` references
+- docs now describe both the single-file and split-output `local_js=1`
+  behaviors
 
-What is still incomplete:
+Result:
 
-- single-file `html_fancy` still falls back to `file://` install-path assets when
-  `local_js=1`
-- issue `#202` is only partially addressed
+- issue `#202` should be treated as addressed locally
 
 #### 12. Reduce logic embedded in Mako templates [Partially completed]
 
@@ -320,24 +322,24 @@ Result:
 
 - the CLI split should not remain on the pending-work list
 
-#### 14. Remove Python 2 support and compatibility baggage [Partially completed]
+#### 14. Remove Python 2 support and compatibility baggage [Completed]
 
 Audit status:
 
 - README and install docs now target Python 3 only
 - `setup.py` advertises Python 3.8+ only
 - `test/test.sh` now uses `python3`
+- `parser.py` now imports standard `shlex` directly
+- `ihateyaml.py` now imports `yaml3` directly
+- the repo wrapper is now Python-3-only and fails clearly if `python3` is not
+  available
+- the dead vendored `_vendor/yaml/` tree and `_vendor/ushlex.py` are gone
+- `python3 -m compileall src` now passes
 
-What is still incomplete:
+Result:
 
-- `parser.py` still contains a Python-2 branch for `shlex`
-- the repo wrapper still falls back from `python3` to `python`
-- vendored Python-2-era modules still fail `compileall`
-
-Recommendation:
-
-- finish removing Python-2-only code paths and either prune or isolate the
-  vendored compatibility modules
+- the Python-2 compatibility cleanup should no longer be treated as pending
+  local work
 
 #### 15. Clean up docs and release workflow [Partially completed]
 
@@ -397,6 +399,7 @@ What is still incomplete:
 - `#232` comments before `shlex.split`
 - `#250` split-template output-dir handling
 - `#230` exclude-vars implementation path
+- `#202` non-portable local asset references
 
 ### Issues that still belong on the modernization list
 
@@ -404,7 +407,6 @@ What is still incomplete:
 - `#261` missing modules / broken install assumptions in containers
 - `#154` YAML inventory support
 - `#224` constructed inventory support
-- `#202` non-portable local asset references
 - `#257` ESX facts rendering robustness
 - `#190` wrapper script broken in symlinked/venv installs
 
@@ -1032,7 +1034,6 @@ tool at every stage.
 ### Phase 1: platform baseline
 
 - finish packaging cleanup using `#191` and `#255` as references
-- remove remaining Python-2-only code paths and vendored compatibility baggage
 - tighten the test workflow around installed/editable-package execution
 - add CI coverage for current supported Python versions
 
@@ -1047,7 +1048,6 @@ tool at every stage.
 ### Phase 3: rendering stability
 
 - normalize facts before template rendering
-- finish local asset handling for single-file HTML output
 - add template regression tests for missing/partial facts
 - reduce data extraction and normalization logic inside Mako templates
 

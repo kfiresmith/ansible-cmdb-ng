@@ -2,6 +2,7 @@ import os
 import sys
 import tempfile
 import unittest
+import logging
 from pathlib import Path
 
 
@@ -190,6 +191,33 @@ class UtilityTestCase(unittest.TestCase):
 
 
 class RenderTestCase(unittest.TestCase):
+    def testHtmlFancyLocalJsInlinesAssets(self):
+        renderer = Render("html_fancy", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])
+        hosts = {
+            "example.local": {
+                "name": "example.local",
+                "hostvars": {},
+                "groups": set(),
+                "ansible_facts": {"ansible_hostname": "example"},
+            }
+        }
+        params = {
+            "version": "test",
+            "data_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "lib_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "log": logging.getLogger(__name__),
+            "local_js": "1",
+            "columns": [],
+            "exclude_columns": [],
+            "cust_cols": [],
+        }
+        output = renderer.render(hosts, params)
+        if isinstance(output, bytes):
+            output = output.decode("utf8")
+        self.assertNotIn("file://", output)
+        self.assertIn("data:image/png;base64,", output)
+        self.assertIn("/*! jQuery v1.10.2", output)
+
     def testMarkdownSplitRespectsOutputDirParam(self):
         renderer = Render("markdown_split", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])
         hosts = {

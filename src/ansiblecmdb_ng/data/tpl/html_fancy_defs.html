@@ -1,11 +1,37 @@
 ## -*- coding: utf-8 -*-
 
 <%! from jsonxs import jsonxs %>
+<%! import base64 %>
 <%! import datetime %>
+<%! import os %>
 <%! import socket %>
 <%! import getpass %>
 <%! from ansiblecmdb_ng.util import to_bool %>
 <%! from mako.template import Template %>
+
+<%!
+def static_asset_path(data_dir, *parts):
+    return os.path.join(data_dir, "static", *parts)
+
+
+def static_asset_text(data_dir, *parts):
+    with open(static_asset_path(data_dir, *parts), "r", encoding="utf8") as fh:
+        return fh.read()
+
+
+def static_asset_data_uri(data_dir, *parts):
+    suffix = os.path.splitext(parts[-1])[1].lower()
+    mime = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".gif": "image/gif",
+        ".svg": "image/svg+xml",
+    }.get(suffix, "application/octet-stream")
+    with open(static_asset_path(data_dir, *parts), "rb") as fh:
+        encoded = base64.b64encode(fh.read()).decode("ascii")
+    return "data:{};base64,{}".format(mime, encoded)
+%>
 
 
 ##
@@ -116,7 +142,7 @@
 ##
 ## HTML fragments
 ##
-<%def name="html_header(title, local_js, res_url)">
+<%def name="html_header(title, local_js, res_url, inline_local_assets=False, data_dir=None)">
   <html>
   <head>
     <meta charset="UTF-8">
@@ -179,9 +205,9 @@
       #host_overview table { width: 100%; clear: both; }
       #host_overview tr { border-bottom: 1px solid #F0F0F0; }
       #host_overview tr:hover { background-color: #F0F0F0; }
-      #host_overview thead th { text-align: left; color: #707070; padding: 16px 0px 8px 16px; border-bottom: 1px solid #C0C0C0; font-weight: bold; cursor: pointer; background-repeat: no-repeat; background-position: center right; background-image: url("${res_url}/images/sort_both.png"); }
-      #host_overview thead th.sorting_desc { background-image: url("${res_url}/images/sort_desc.png"); }
-      #host_overview thead th.sorting_asc { background-image: url("${res_url}/images/sort_asc.png"); }
+      #host_overview thead th { text-align: left; color: #707070; padding: 16px 0px 8px 16px; border-bottom: 1px solid #C0C0C0; font-weight: bold; cursor: pointer; background-repeat: no-repeat; background-position: center right; background-image: url("${static_asset_data_uri(data_dir, 'images', 'sort_both.png') if inline_local_assets else res_url + '/images/sort_both.png'}"); }
+      #host_overview thead th.sorting_desc { background-image: url("${static_asset_data_uri(data_dir, 'images', 'sort_desc.png') if inline_local_assets else res_url + '/images/sort_desc.png'}"); }
+      #host_overview thead th.sorting_asc { background-image: url("${static_asset_data_uri(data_dir, 'images', 'sort_asc.png') if inline_local_assets else res_url + '/images/sort_asc.png'}"); }
       #host_overview tbody td { color: #000000; padding: 8px 12px 8px 12px; }
       #host_overview tbody a { text-decoration: none; color: #005c9d; }
       #host_overview_tbl_filter { float: right; color: #808080; padding-bottom: 32px; }
@@ -222,10 +248,14 @@
     <!-- DataTables assets -->
     % if local_js is False:
       <script type="text/javascript" charset="utf8" src="https://code.jquery.com/jquery-1.10.2.min.js"></script>
+      <script type="text/javascript" charset="utf8" src="${res_url}/js/jquery.dataTables.js"></script>
+    % elif inline_local_assets:
+      <script type="text/javascript" charset="utf8">${static_asset_text(data_dir, 'js', 'jquery-1.10.2.min.js')}</script>
+      <script type="text/javascript" charset="utf8">${static_asset_text(data_dir, 'js', 'jquery.dataTables.js')}</script>
     % else:
       <script type="text/javascript" charset="utf8" src="${res_url}/js/jquery-1.10.2.min.js"></script>
+      <script type="text/javascript" charset="utf8" src="${res_url}/js/jquery.dataTables.js"></script>
     % endif
-    <script type="text/javascript" charset="utf8" src="${res_url}/js/jquery.dataTables.js"></script>
   </head>
   <body>
 </%def>

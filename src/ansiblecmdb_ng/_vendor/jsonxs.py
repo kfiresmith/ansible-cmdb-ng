@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 
-"""
+r"""
 jsonxs uses a path expression string to get and set values in JSON and Python
 datastructures.
 

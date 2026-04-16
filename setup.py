@@ -43,7 +43,6 @@ setup(
             "_vendor/*",
             "_vendor/mako/*",
             "_vendor/mako/ext/*",
-            "_vendor/yaml/*",
             "_vendor/yaml3/*",
         ]
     },

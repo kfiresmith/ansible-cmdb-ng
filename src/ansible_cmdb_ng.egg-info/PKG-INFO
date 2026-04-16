@@ -1,6 +1,6 @@
 Metadata-Version: 2.1
 Name: ansible-cmdb-ng
-Version: 0.dev0+master.20260416132702
+Version: 0.dev0+master
 Summary: Generate CMDB-style reports from Ansible fact gathering output
 Home-page: https://gitlab-internal.whoi.edu/information-services/is-linux/ansible-cmdb-ng
 Author: ansible-cmdb-ng contributors
@@ -109,7 +109,7 @@ ansible-cmdb-ng out/ > overview.html
 You can also run directly from the repository without installing:
 
 ```bash
-PYTHONPATH=lib:src python3 src/ansible-cmdb-ng.py out/ > overview.html
+PYTHONPATH=src python3 src/ansible-cmdb-ng.py out/ > overview.html
 ```
 
 ## Local Documentation

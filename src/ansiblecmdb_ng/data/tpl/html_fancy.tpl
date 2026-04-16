@@ -17,10 +17,16 @@ cols = var_cols(columns, exclude_columns)
 cols.extend(cust_cols)
 
 # Set the Javascript resource URL (local disk or CDN)
+inline_local_assets = False
 if local_js is False:
   res_url = "https://cdn.datatables.net/1.10.2/"
 else:
-  res_url = context.get('local_js_base', "file://" + data_dir + "/static/")
+  local_js_base = context.get('local_js_base', None)
+  if local_js_base is None:
+    res_url = "file://" + data_dir + "/static/"
+    inline_local_assets = True
+  else:
+    res_url = local_js_base
 
 # Set the link type for the host overview table's 'host' column (the link that
 # takes you to the host details).
@@ -29,7 +35,7 @@ if host_details is False:
   link_type = "none"
 %>
 
-<% html_header("Ansible Overview", local_js, res_url) %>
+<% html_header("Ansible Overview", local_js, res_url, inline_local_assets=inline_local_assets, data_dir=data_dir) %>
 <% html_header_bar("Host overview") %>
 <% html_col_toggles(cols) %>
 <% html_host_overview(cols, hosts, skip_empty=skip_empty, link_type=link_type) %>

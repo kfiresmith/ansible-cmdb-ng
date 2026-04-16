@@ -16,7 +16,7 @@ overview page:
     Packaged installs expose `ansible-cmdb-ng` as a normal console command.
     When working from a Git checkout, you can run the same CLI directly with:
 
-        PYTHONPATH=lib:src python3 src/ansible-cmdb-ng.py out/
+        PYTHONPATH=src python3 src/ansible-cmdb-ng.py out/
 
 By default, the `html_fancy` template is used, which generates output
 containing an overview of all your hosts, with a section of detailed
@@ -205,8 +205,9 @@ away.
 It takes optional parameters:
 
 * `local_js=0|1`: Load resources from local disk instead of over the network
-  (default=`0`). For the single-file `html_fancy` template this points at the
-  installed package assets on the local machine.
+  (default=`0`). For the single-file `html_fancy` template, `local_js=1`
+  inlines the required JS and image assets into the generated HTML so the file
+  stays portable.
 * `collapsed=0|1`: Controls whether host information is collapsed by default
   or not. A value of `1` will collapse all host information by default
   (default='0').

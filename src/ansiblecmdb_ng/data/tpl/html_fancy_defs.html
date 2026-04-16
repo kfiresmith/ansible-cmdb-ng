@@ -427,7 +427,7 @@ def static_asset_text(data_dir, *parts):
         border-radius: 20px;
         box-shadow: 0 18px 40px rgba(4, 30, 66, 0.18);
         max-width: 100%;
-        overflow: hidden;
+        overflow: visible;
       }
 
       #host_overview_toolbar {
@@ -471,14 +471,38 @@ def static_asset_text(data_dir, *parts):
       #host_overview_shell #host_overview_tbl_wrapper {
         min-width: 100%;
         max-width: 100%;
-        overflow-x: auto;
-        overflow-y: visible;
+        overflow: visible;
+      }
+
+      #host_overview_shell .dataTables_scroll {
+        overflow: visible;
+      }
+
+      #host_overview_shell .dataTables_scrollHead {
+        position: sticky !important;
+        top: calc(var(--host-overview-sticky-top) + var(--host-overview-toolbar-offset) + var(--host-overview-scrollbar-offset)) !important;
+        z-index: 17;
+        overflow: hidden;
+        background: rgba(23, 56, 93, 0.98);
+        border-bottom: 2px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 10px 18px rgba(4, 30, 66, 0.22);
+      }
+
+      #host_overview_shell .dataTables_scrollHeadInner {
+        min-width: 100%;
+      }
+
+      #host_overview_shell .dataTables_scrollBody {
+        overflow-x: auto !important;
+        overflow-y: visible !important;
         -webkit-overflow-scrolling: touch;
       }
 
-      #host_overview table {
-        width: max-content;
+      #host_overview table,
+      #host_overview .dataTables_scrollHead table,
+      #host_overview .dataTables_scrollBody table {
         min-width: 100%;
+        width: max-content !important;
         clear: both;
       }
 
@@ -494,21 +518,20 @@ def static_asset_text(data_dir, *parts):
         background-color: rgba(0, 169, 224, 0.10);
       }
 
-      #host_overview thead th {
-        position: sticky;
-        top: calc(var(--host-overview-sticky-top) + var(--host-overview-toolbar-offset) + var(--host-overview-scrollbar-offset));
+      #host_overview thead th,
+      #host_overview .dataTables_scrollHead thead th {
         z-index: 15;
         text-align: left;
         color: var(--whoi-text-light);
         padding: 16px 28px 10px 16px;
-        border-bottom: 2px solid rgba(255, 255, 255, 0.16);
         font-weight: 700;
         cursor: pointer;
         background: rgba(23, 56, 93, 0.98);
-        box-shadow: 0 10px 18px rgba(4, 30, 66, 0.22);
+        box-shadow: none;
       }
 
-      #host_overview thead th::after {
+      #host_overview thead th::after,
+      #host_overview .dataTables_scrollHead thead th::after {
         content: "↕";
         position: absolute;
         right: 10px;
@@ -518,17 +541,20 @@ def static_asset_text(data_dir, *parts):
         color: rgba(230, 231, 232, 0.6);
       }
 
-      #host_overview thead th.sorting_desc::after {
+      #host_overview thead th.sorting_desc::after,
+      #host_overview .dataTables_scrollHead thead th.sorting_desc::after {
         content: "↓";
         color: var(--whoi-blue);
       }
 
-      #host_overview thead th.sorting_asc::after {
+      #host_overview thead th.sorting_asc::after,
+      #host_overview .dataTables_scrollHead thead th.sorting_asc::after {
         content: "↑";
         color: var(--whoi-blue);
       }
 
       #host_overview thead th:first-child,
+      #host_overview .dataTables_scrollHead thead th:first-child,
       #host_overview tbody td:first-child {
         position: sticky;
         left: 0;
@@ -540,6 +566,12 @@ def static_asset_text(data_dir, *parts):
         box-shadow: 12px 0 18px rgba(4, 30, 66, 0.22);
       }
 
+      #host_overview .dataTables_scrollHead thead th:first-child {
+        z-index: 18;
+        background: rgba(12, 42, 74, 0.98);
+        box-shadow: 12px 0 18px rgba(4, 30, 66, 0.22);
+      }
+
       #host_overview tbody td {
         color: var(--whoi-text-light);
         padding: 10px 12px;
@@ -547,7 +579,7 @@ def static_asset_text(data_dir, *parts):
         background: transparent;
       }
 
-      #host_overview tbody td:first-child {
+      #host_overview .dataTables_scrollBody tbody td:first-child {
         z-index: 2;
         background: rgba(8, 33, 61, 0.98);
         box-shadow: 12px 0 18px rgba(4, 30, 66, 0.16);
@@ -557,11 +589,11 @@ def static_asset_text(data_dir, *parts):
         letter-spacing: 0.01em;
       }
 
-      #host_overview tbody tr:nth-child(even) td:first-child {
+      #host_overview .dataTables_scrollBody tbody tr:nth-child(even) td:first-child {
         background-color: rgba(10, 39, 69, 0.98);
       }
 
-      #host_overview tr:hover td:first-child {
+      #host_overview .dataTables_scrollBody tr:hover td:first-child {
         background-color: rgba(12, 47, 83, 0.98);
       }
 
@@ -1112,9 +1144,15 @@ def static_asset_text(data_dir, *parts):
 
   var overviewScrollSyncActive = false;
 
+  function parsePixelValue(value) {
+    var number = parseFloat(value || '0');
+    return Number.isFinite(number) ? number : 0;
+  }
+
   function syncOverviewTopScroller() {
     var shell = document.getElementById('host_overview_shell');
-    var wrapper = document.getElementById('host_overview_tbl_wrapper');
+    var wrapper = document.querySelector('#host_overview_tbl_wrapper .dataTables_scrollBody') ||
+      document.getElementById('host_overview_tbl_wrapper');
     var topScroller = document.getElementById('host_overview_top_scroller');
     var topScrollerInner = document.getElementById('host_overview_top_scroller_inner');
     var header = document.querySelector('header');
@@ -1126,12 +1164,24 @@ def static_asset_text(data_dir, *parts):
     }
 
     var stickyTop = 0;
-    if (header && window.getComputedStyle(header).position === 'fixed') {
-      stickyTop += header.offsetHeight + 12;
+    if (header) {
+      var headerStyle = window.getComputedStyle(header);
+      if (headerStyle.position === 'fixed' || headerStyle.position === 'sticky') {
+        stickyTop = Math.max(
+          stickyTop,
+          parsePixelValue(headerStyle.top) + header.offsetHeight + 12
+        );
+      }
     }
 
-    if (colToggles && window.getComputedStyle(colToggles).position === 'sticky') {
-      stickyTop += colToggles.offsetHeight + 12;
+    if (colToggles) {
+      var colTogglesStyle = window.getComputedStyle(colToggles);
+      if (colTogglesStyle.position === 'fixed' || colTogglesStyle.position === 'sticky') {
+        stickyTop = Math.max(
+          stickyTop,
+          parsePixelValue(colTogglesStyle.top) + colToggles.offsetHeight + 12
+        );
+      }
     }
 
     topScrollerInner.style.width = wrapper.scrollWidth + 'px';
@@ -1143,7 +1193,8 @@ def static_asset_text(data_dir, *parts):
   }
 
   function bindOverviewTopScroller() {
-    var wrapper = document.getElementById('host_overview_tbl_wrapper');
+    var wrapper = document.querySelector('#host_overview_tbl_wrapper .dataTables_scrollBody') ||
+      document.getElementById('host_overview_tbl_wrapper');
     var topScroller = document.getElementById('host_overview_top_scroller');
 
     if (!wrapper || !topScroller || overviewScrollSyncActive) {
@@ -1172,6 +1223,7 @@ def static_asset_text(data_dir, *parts):
     });
 
     window.addEventListener('resize', syncOverviewTopScroller);
+    window.addEventListener('scroll', syncOverviewTopScroller, { passive: true });
   }
 
   function syncOverviewStatus() {
@@ -1189,7 +1241,7 @@ def static_asset_text(data_dir, *parts):
         headerStatus.textContent = '';
       }
       if (inlineStatus) {
-        inlineStatus.innerHTML = 'Visible entries <span class="detail">' + statusText + '</span>';
+        inlineStatus.innerHTML = '<span class="detail">' + statusText + '</span>';
       }
     } else {
       if (headerStatus) {
@@ -1204,6 +1256,9 @@ def static_asset_text(data_dir, *parts):
   // Initialize the DataTables jQuery plugin on the host overview table
   var table = $('#host_overview_tbl').DataTable({
     paging: false,
+    scrollX: true,
+    scrollCollapse: true,
+    autoWidth: false,
     columnDefs: [
       % for col in cols:
         {

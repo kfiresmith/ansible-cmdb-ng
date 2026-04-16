@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from unittest import mock
 import logging
 import io
 import shutil
@@ -273,6 +274,19 @@ class InventoryTestCase(unittest.TestCase):
         self.assertEqual(host_vars["shared"], "host")
         self.assertIn("web", groups)
         self.assertIn("prod", groups)
+
+    def testJsonInventoryFallsBackWithoutAnsibleInventory(self):
+        inventories = [fixture("f_inventory_json_fallback", "inventory.json")]
+        with mock.patch("ansiblecmdb_ng.ansible.shutil.which", return_value=None):
+            ansible = ansiblecmdb_ng.Ansible([], inventories)
+        self.assertIn("json01.example.com", ansible.hosts)
+        host_vars = ansible.hosts["json01.example.com"]["hostvars"]
+        groups = ansible.hosts["json01.example.com"]["groups"]
+        self.assertEqual(host_vars["from_all"], "all")
+        self.assertEqual(host_vars["role"], "web")
+        self.assertEqual(host_vars["from_meta"], True)
+        self.assertIn("web", groups)
+        self.assertNotIn("all", groups)
 
 
 class FactCacheTestCase(unittest.TestCase):

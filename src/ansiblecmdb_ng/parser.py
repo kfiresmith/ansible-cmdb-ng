@@ -354,9 +354,6 @@ class DynInvParser(object):
             elif k.startswith('_'):
                 # Some unknown private member we don't support
                 pass
-            elif k == "all":
-                # The 'all' group is not interesting for ansible-cmdb-ng
-                pass
             else:
                 self.groups[k] = v
 
@@ -397,15 +394,17 @@ class DynInvParser(object):
             hostnames_in_group.update(group.get('hosts', []))
             for child_group in group.get('children', []):
                 hostnames_in_group.update(self._resolve_group(child_group, stack))
-            for hostname in hostnames_in_group:
-                self._get_host(hostname)['groups'].add(group_name)
+            if group_name != 'all':
+                for hostname in hostnames_in_group:
+                    self._get_host(hostname)['groups'].add(group_name)
             for var_key, var_val in group.get('vars', {}).items():
                 for hostname in hostnames_in_group:
                     self._get_host(hostname)['hostvars'][var_key] = var_val
         elif isinstance(group, list):
             hostnames_in_group.update(group)
-            for hostname in hostnames_in_group:
-                self._get_host(hostname)['groups'].add(group_name)
+            if group_name != 'all':
+                for hostname in hostnames_in_group:
+                    self._get_host(hostname)['groups'].add(group_name)
         else:
             self.log.warning("Invalid element found in dynamic inventory output: {0}".format(type(group)))
 

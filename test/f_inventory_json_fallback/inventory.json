@@ -1,0 +1,25 @@
+{
+  "all": {
+    "children": [
+      "web"
+    ],
+    "vars": {
+      "from_all": "all"
+    }
+  },
+  "web": {
+    "hosts": [
+      "json01.example.com"
+    ],
+    "vars": {
+      "role": "web"
+    }
+  },
+  "_meta": {
+    "hostvars": {
+      "json01.example.com": {
+        "from_meta": true
+      }
+    }
+  }
+}

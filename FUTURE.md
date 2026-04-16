@@ -43,7 +43,7 @@ durable place that shows both what is already done and what still needs work.
 - `python3 --version` -> Python 3.12.3
 - `python3 src/ansible-cmdb-ng.py --version` -> works
 - `PYTHONPATH=src python3 -m ansiblecmdb_ng.cli --help` -> works
-- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 72 tests pass
+- `PYTHONPATH=src python3 -m unittest discover -s test -p '*.py'` -> 73 tests pass
 - `python3 -m compileall src` -> passes
 - `python3 -m pip wheel --no-deps --no-build-isolation . -w /tmp/ansible-cmdb-wheeltest` -> passes
 - `./test/test.sh all` -> passes
@@ -515,7 +515,8 @@ Audit status:
   `-t html_fancy.tpl` now resolve correctly in installed-package runs instead of
   being looked up as `.py.py` / `.tpl.tpl`
 - vendored Mako `invalid escape sequence` `SyntaxWarning` noise is now
-  suppressed during normal CLI startup on modern Python
+  suppressed during normal CLI startup for both direct `mako.*` imports and the
+  vendored `ansiblecmdb_ng._vendor.mako.*` import path on modern Python
 - the major `sudo pip install` / `setup.py publish` style guidance is gone
 - development docs now point to `./test/test.sh` as the standard local
   verification flow

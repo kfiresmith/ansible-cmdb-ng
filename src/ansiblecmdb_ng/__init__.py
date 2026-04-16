@@ -7,11 +7,13 @@ _VENDOR_DIR = Path(__file__).resolve().parent / "_vendor"
 if str(_VENDOR_DIR) not in sys.path:
     sys.path.insert(0, str(_VENDOR_DIR))
 
+VENDORED_MAKO_WARNING_MODULE_RE = r"(?:mako|ansiblecmdb_ng\._vendor\.mako)(\..*)?$"
+
 warnings.filterwarnings(
     "ignore",
     message=r"invalid escape sequence",
     category=SyntaxWarning,
-    module=r"mako(\..*)?$",
+    module=VENDORED_MAKO_WARNING_MODULE_RE,
 )
 
 

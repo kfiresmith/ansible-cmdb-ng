@@ -1,4 +1,5 @@
 import os
+import re
 import tempfile
 import unittest
 from unittest import mock
@@ -1000,6 +1001,11 @@ class UtilityTestCase(unittest.TestCase):
             get_build_version({"ANSIBLE_CMDB_NG_BUILD_VERSION": "1.2.3"}),
             "1.2.3",
         )
+
+    def testVendoredMakoWarningRegexMatchesBothImportShapes(self):
+        pattern = re.compile(ansiblecmdb_ng.VENDORED_MAKO_WARNING_MODULE_RE)
+        self.assertTrue(pattern.match("mako.template"))
+        self.assertTrue(pattern.match("ansiblecmdb_ng._vendor.mako.template"))
 
 
 class RenderTestCase(unittest.TestCase):

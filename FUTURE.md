@@ -517,6 +517,9 @@ Audit status:
 - vendored Mako `invalid escape sequence` `SyntaxWarning` noise is now
   suppressed during normal CLI startup for both direct `mako.*` imports and the
   vendored `ansiblecmdb_ng._vendor.mako.*` import path on modern Python
+- Mako imports are now also wrapped directly at the actual import sites in
+  `render.py`, `cli.py`, and the split-template Python renderers so the warning
+  suppression is applied where the compile-time import chatter occurs
 - the major `sudo pip install` / `setup.py publish` style guidance is gone
 - development docs now point to `./test/test.sh` as the standard local
   verification flow

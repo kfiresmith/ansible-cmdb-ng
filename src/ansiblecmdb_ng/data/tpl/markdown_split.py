@@ -2,7 +2,7 @@
 
 import os
 import codecs
-from mako.lookup import TemplateLookup
+import warnings
 from ansiblecmdb_ng.util import ensure_text, get_output_dir
 
 
@@ -11,6 +11,10 @@ def render(hosts, vars=None, tpl_dirs=None):
     tpl_dirs = [] if tpl_dirs is None else tpl_dirs
     output_dir = get_output_dir(vars)
     os.makedirs(output_dir, exist_ok=True)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)
+        from mako.lookup import TemplateLookup
 
     lookup = TemplateLookup(directories=tpl_dirs,
                             default_filters=['decode.utf8'],

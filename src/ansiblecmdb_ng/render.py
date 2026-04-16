@@ -1,8 +1,16 @@
 import os
 import importlib.machinery
 import importlib.util
-from mako.template import Template
-from mako.lookup import TemplateLookup
+import warnings
+
+
+def _import_mako_template_api():
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)
+        from mako.lookup import TemplateLookup
+        from mako.template import Template
+
+    return Template, TemplateLookup
 
 
 class Render:
@@ -62,6 +70,7 @@ class Render:
 
     def _render_mako(self, hosts, vars=None):
         vars = {} if vars is None else vars
+        Template, TemplateLookup = _import_mako_template_api()
         lookup = TemplateLookup(directories=self.tpl_dirs,
                                 default_filters=['decode.utf8'],
                                 input_encoding='utf-8',

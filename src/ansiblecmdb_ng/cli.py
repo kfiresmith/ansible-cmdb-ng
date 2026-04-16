@@ -3,6 +3,7 @@ import ast
 import logging
 import os
 import sys
+import warnings
 from pathlib import Path
 
 import ansiblecmdb_ng
@@ -288,7 +289,9 @@ def build_parser(version):
 
 
 def render_output(options, fact_dirs, params, hosts_files, log, data_dir, exclude_vars=None):
-    from mako import exceptions
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)
+        from mako import exceptions
 
     import ansiblecmdb_ng.render as render
 

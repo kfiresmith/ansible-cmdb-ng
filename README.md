@@ -12,13 +12,27 @@ The immediate focus is:
 
 ## Project stance
 
-This fork is a clean break in project direction, maintenance, and release
-philosophy. Documentation in this repository is written for
-`ansible-cmdb-ng`, not for the original upstream project.
+This fork is a clean break in project direction, maintenance, release
+philosophy, and install surface. Documentation in this repository is written
+for `ansible-cmdb-ng`, not for the original upstream project.
 
-For compatibility, the current codebase still exposes the historical
-`ansible-cmdb` console command and Python package layout. That lets existing
-automation keep working while the fork continues to modernize internally.
+The install identity is now:
+
+- Python distribution: `ansible-cmdb-ng`
+- Console command: `ansible-cmdb-ng`
+- Python module: `ansiblecmdb_ng`
+
+## Lineage
+
+`ansible-cmdb-ng` exists because the original `ansible-cmdb` created a very
+useful and durable foundation for turning Ansible facts into practical CMDB
+reports.
+
+This fork explicitly gives credit to Ferry Boender, the primary author and
+maintainer of the original project, and to the upstream contributors who made
+`ansible-cmdb` broadly useful in real environments. `ansible-cmdb-ng` is meant
+to build on that work respectfully while taking the codebase in a new
+direction.
 
 ## What It Does
 
@@ -59,13 +73,13 @@ ansible -m setup --tree out/ all
 Generate a report:
 
 ```bash
-ansible-cmdb out/ > overview.html
+ansible-cmdb-ng out/ > overview.html
 ```
 
 You can also run directly from the repository without installing:
 
 ```bash
-PYTHONPATH=lib:src python3 src/ansible-cmdb.py out/ > overview.html
+PYTHONPATH=lib:src python3 src/ansible-cmdb-ng.py out/ > overview.html
 ```
 
 ## Local Documentation

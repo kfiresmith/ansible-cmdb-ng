@@ -1,2 +1,3 @@
 include README.md LICENSE requirements.txt
-recursive-include src/ansiblecmdb/data *
+recursive-include src/ansiblecmdb_ng/data *
+recursive-include src/ansiblecmdb_ng/_vendor *

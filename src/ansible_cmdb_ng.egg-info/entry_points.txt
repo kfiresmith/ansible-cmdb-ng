@@ -1,0 +1,2 @@
+[console_scripts]
+ansible-cmdb-ng = ansiblecmdb_ng.cli:main

@@ -18,11 +18,24 @@ The fork currently focuses on:
 - template robustness
 - cleaner separation between data collection and presentation
 
-## Compatibility
+## Install Identity
 
-The project name is `ansible-cmdb-ng`, but the current compatibility command
-is still `ansible-cmdb`, and the Python package remains `ansiblecmdb`.
-That lets existing local workflows continue to run while the fork evolves.
+The fork now has its own install surface:
+
+- Python distribution: `ansible-cmdb-ng`
+- Console command: `ansible-cmdb-ng`
+- Python module: `ansiblecmdb_ng`
+
+## Lineage
+
+The fork is intentionally separate in packaging and direction, but it is also
+open about its roots. The original `ansible-cmdb` project provided the core
+idea, early implementation, and much of the practical behavior this project
+still benefits from.
+
+In particular, `ansible-cmdb-ng` gives positive credit to Ferry Boender as the
+primary author of the original project, as well as to the upstream community
+that helped turn it into a useful tool for operations teams.
 
 ## Output Formats
 

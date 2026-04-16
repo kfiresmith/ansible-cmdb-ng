@@ -6,7 +6,7 @@ information.
 
 ## The output HTML file doesn't work on other computers.
 
-When you transfer the output HTML file of ansible-cmdb and try to open it in
+When you transfer the output HTML file of ansible-cmdb-ng and try to open it in
 the browser on another computer, you'll find that it doesn't work properly.
 
 This is usually caused by where the Javascript assets are loaded from.
@@ -18,7 +18,7 @@ or HTTPS.
 For portable static output, prefer the split template and ask it to stage its
 own local assets:
 
-    ansible-cmdb -t html_fancy_split -p output_dir=cmdb,local_js=1 out/
+    ansible-cmdb-ng -t html_fancy_split -p output_dir=cmdb,local_js=1 out/
 
 This writes the HTML files plus a sibling `static/` directory that can be moved
 or hosted together.

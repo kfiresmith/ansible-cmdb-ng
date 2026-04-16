@@ -7,16 +7,16 @@ First, generate Ansible output for your hosts:
     mkdir out
     ansible -m setup --tree out/ all
 
-Next, call ansible-cmdb on the resulting `out/` directory to generate the CMDB
+Next, call ansible-cmdb-ng on the resulting `out/` directory to generate the CMDB
 overview page:
 
-    ansible-cmdb out/ > overview.html
+    ansible-cmdb-ng out/ > overview.html
 
 !!! Note
-    Packaged installs expose `ansible-cmdb` as a normal console command.
+    Packaged installs expose `ansible-cmdb-ng` as a normal console command.
     When working from a Git checkout, you can run the same CLI directly with:
 
-        PYTHONPATH=lib:src python3 src/ansible-cmdb.py out/
+        PYTHONPATH=lib:src python3 src/ansible-cmdb-ng.py out/
 
 By default, the `html_fancy` template is used, which generates output
 containing an overview of all your hosts, with a section of detailed
@@ -26,7 +26,7 @@ You can now open `overview.html` in your browser to view the results.
 
 ## Full usage
 
-    Usage: ansible-cmdb [option] <dir> [<dir> ...] > output.html
+    Usage: ansible-cmdb-ng [option] <dir> [<dir> ...] > output.html
 
     Options:
       --version             show program's version number and exit
@@ -65,17 +65,17 @@ and extract useful information from it such as:
 
 - All the groups a host belongs to.
 - Host variables. These are optional key/value pairs for each host which can be
-  used in playbooks. They are scanned by ansible-cmdb and get added to a hosts
+  used in playbooks. They are scanned by ansible-cmdb-ng and get added to a hosts
   discovered facts under the 'hostvars' section.
 
-Reading the inventory is done using the `-i` switch to ansible-cmdb.  It takes
+Reading the inventory is done using the `-i` switch to ansible-cmdb-ng.  It takes
 a single parameter: your hosts file, directory containing your hosts files or
 path to your dynamic inventory script. You may specify multiple inventory
 files by separating them with a comma (do not include spaces!).
 
 For example:
 
-    $ ansible-cmdb -i ./hosts out/ > overview.html
+    $ ansible-cmdb-ng -i ./hosts out/ > overview.html
 
 If `host_vars` and `group_vars` directories exist at that location, they will
 be included automatically.
@@ -83,8 +83,8 @@ be included automatically.
 ## Host and group variables
 
 Ansible-cmdb reads and includes the host and group variables from the
-inventory. When you point ansible-cmdb to your host inventory (`hosts` file,
-usually) with the `-i` option, ansible-cmdb automatically includes information
+inventory. When you point ansible-cmdb-ng to your host inventory (`hosts` file,
+usually) with the `-i` option, ansible-cmdb-ng automatically includes information
 from the `host_vars` and `group_vars` directories if found in the same dir.
 
 Whether the variables are included in the output depends on the template used.
@@ -95,7 +95,7 @@ If you want to omit noisy defaults or other unhelpful values from
 `host_vars` / `group_vars`, you can use `--exclude-vars` with a comma-separated
 list of exact names or glob patterns:
 
-    ansible-cmdb -i hosts --exclude-vars ansible_*,vault_*,site_defaults out/
+    ansible-cmdb-ng -i hosts --exclude-vars ansible_*,vault_*,site_defaults out/
 
 You can also keep those patterns in a file, for example `exclude_vars.yaml`:
 
@@ -106,7 +106,7 @@ You can also keep those patterns in a file, for example `exclude_vars.yaml`:
 
 Then pass it with:
 
-    ansible-cmdb -i hosts --exclude-vars-file exclude_vars.yaml out/
+    ansible-cmdb-ng -i hosts --exclude-vars-file exclude_vars.yaml out/
 
 The file can be YAML, JSON, or a simple text file with one pattern per line.
 Blank lines and lines starting with `#` are ignored in text mode.
@@ -156,29 +156,29 @@ more information on host variables.
 
 ## Specifying templates
 
-ansible-cmdb offers multiple templates. You can choose your template with the
+ansible-cmdb-ng offers multiple templates. You can choose your template with the
 `-t` or `--template` argument:
 
-    ansible-cmdb -t tpl_custom out/ > overview.html
+    ansible-cmdb-ng -t tpl_custom out/ > overview.html
 
 The 'html_fancy' template is the default.  
 
 Templates can be referred to by name or by relative/absolute path to the
 `.tpl` file. This lets you implement your own templates. For example:
 
-    $ ansible-cmdb -t /home/fboender/my_template out/ > my_template.html
+    $ ansible-cmdb-ng -t /home/fboender/my_template out/ > my_template.html
 
 ## Template parameters
 
 Some templates support parameters that influence their output. Parameters are
-specified using the `-p` or `--parameter` option to `ansible-cmdb`. Multiple
+specified using the `-p` or `--parameter` option to `ansible-cmdb-ng`. Multiple
 parameters may be specified by separating them with commas. There must be *no*
 spaces in the parameters.
 
 For example, to specify the `html_fancy` template with local Javascript
 libraries and closed trees:
 
-    ansible-cmdb -t html_fancy -p local_js=1,collapsed=1 out > overview.html
+    ansible-cmdb-ng -t html_fancy -p local_js=1,collapsed=1 out > overview.html
 
 
 ## Available templates
@@ -223,7 +223,7 @@ of hosts and the `html_fancy` template is rendering too slow.
 
 Usage:
 
-    ansible-cmdb -t html_fancy_split -p output_dir=cmdb -i hosts out/
+    ansible-cmdb-ng -t html_fancy_split -p output_dir=cmdb -i hosts out/
 
 It accepts the same parameters as the `html_fancy` template, plus:
 
@@ -241,16 +241,16 @@ files instead of HTML.
 
 Usage:
 
-    ansible-cmdb -t markdown_split -p output_dir=cmdb-md out/
+    ansible-cmdb-ng -t markdown_split -p output_dir=cmdb-md out/
 
 **sql**:
 
 The `sql` template generates an .sql file that can be loaded into an SQLite or
 MySQL database.
 
-    $ ansible-cmdb -t sql -i hosts out > cmdb.sql
-    $ echo "CREATE DATABASE ansiblecmdb" | mysql
-    $ mysql ansiblecmdb < cmdb.sql
+    $ ansible-cmdb-ng -t sql -i hosts out > cmdb.sql
+    $ echo "CREATE DATABASE ansiblecmdb_ng" | mysql
+    $ mysql ansiblecmdb_ng < cmdb.sql
 
 ## Fact caching
 
@@ -261,10 +261,10 @@ in Ansible like:
     fact_caching=jsonfile
     fact_caching_connection = /path/to/facts/dir
 
-You can use these cached facts as facts directories with ansible-cmdb by
+You can use these cached facts as facts directories with ansible-cmdb-ng by
 specifying the `-f` (`--fact-cache`) option:
 
-    $ ansible-cmdb -f /path/to/facts/dir > overview.html
+    $ ansible-cmdb-ng -f /path/to/facts/dir > overview.html
 
 Please note that the `--fact-cache` option will apply to *all* fact directories
 you specify. This means you can't mix fact-cache fact directories and normal
@@ -284,11 +284,11 @@ currently support wildcards (e.g. `db*.example.com`) or host expansions (e.g.
 Some examples:
 
     # Include only hosts in the group 'cust.acme'
-    ansible-cmdb -i hosts -l 'cust.acme' out/ > cmdb.html
+    ansible-cmdb-ng -i hosts -l 'cust.acme' out/ > cmdb.html
 
     # Include all hosts except those in the group 'cust.acme', but include
     # host 'foo.example.com'
-    ansible-cmdb -i hosts -l 'all:!cust.acme:foo.example.com' out/ > cmdb.html
+    ansible-cmdb-ng -i hosts -l 'all:!cust.acme:foo.example.com' out/ > cmdb.html
 
 ## Columns
 
@@ -304,7 +304,7 @@ replaced by underscores.
 
 For example:
 
-    $ ansible-cmdb -t txt_table --columns name,os,ip,mem,cpus facts/
+    $ ansible-cmdb-ng -t txt_table --columns name,os,ip,mem,cpus facts/
     Name                    OS             IP             Mem  CPUs
     ----------------------  -------------  -------------  ---  -  
     jib.electricmonk.nl     Linuxmint 17   192.168.0.3    16g  1  
@@ -322,7 +322,7 @@ For example:
 You can use the `--exclude-cols` option to exclude specific columns. It works
 the same as `--columns`. For example:
 
-    ansible-cmdb -t html_fancy_split \
+    ansible-cmdb-ng -t html_fancy_split \
                  --exclude-cols mem_usage,swap_usage,disk_usage,physdisk_size \
                  -i hosts \
                  facts/
@@ -348,7 +348,7 @@ generate anything.
 If you're using the `--fact-cache` option, you must omit the `ansible_facts`
 key and put items in the root of the JSON. This also means that you can only
 extend native ansible facts and not information read from the `hosts` file by
-ansible-cmdb.
+ansible-cmdb-ng.
 
 
 ## Override and fill in facts
@@ -373,7 +373,7 @@ in your `hosts` file:
 
 Specify both directories when generating the output:
 
-    ./ansible-cmdb out/ out_extend/ > overview.html
+    ansible-cmdb-ng out/ out_extend/ > overview.html
 
 Your OpenBSD host will now include the 'Userspace Architecture' fact.
 
@@ -427,7 +427,7 @@ Create a file in it for your windows host:
 Now you can create the overview including the windows host by specifying two
 fact directories:
 
-    ./ansible-cmdb out/ out_manual/ > overview.html
+    ansible-cmdb-ng out/ out_manual/ > overview.html
 
 
 ## Custom facts
@@ -440,7 +440,7 @@ under the 'Custom facts' header.
 facts that Ansible reads from each of your host's `/etc/ansible/facts.d`
 directory. Those are also included in Ansible-cmdb's html_fancy templates, but
 under the "Host local facts" heading. The custom facts explained here are
-manually defined on the host where you run ansible-cmdb, and have little to do
+manually defined on the host where you run ansible-cmdb-ng, and have little to do
 with Ansible itself.
 
 Let's say you want to add information about installed software to your facts.
@@ -475,7 +475,7 @@ For this to work the facts **must** be listed under the **custom_facts** key.
 
 Generate the overview:
 
-    ./ansible-cmdb out/ out_custom/ > overview.html
+    ansible-cmdb-ng out/ out_custom/ > overview.html
 
 The software items will be listed under the "*Custom facts*" heading.
 
@@ -565,7 +565,7 @@ consist of the following key/values:
   template fragment. A single variable `host` is made available in this
   template. Care must be taken when accessing host information. If one of the
   hosts is missing the information you're trying to access, the template will
-  not render and ansible-cmdb will crash (usually with a 'KeyError' message).
+  not render and ansible-cmdb-ng will crash (usually with a 'KeyError' message).
   You should always use the `get()` method and specify a default value. E.g.
   `host.get('ansible_facts', {}).get('ansible_dns', {}).get('nameservers',
   [])`. Alternatively (and recommended) is that you use `jsonxs` to access
@@ -589,8 +589,7 @@ could zero-pad the value on the left side:
 
 Or you can map the values to a fixed float range from 0.0 to 1.0. A full
 example of a hidden sort helper that shows a human-friendly uptime but also
-allows sorting (thank you Kariton; see issue
-https://github.com/fboender/ansible-cmdb/issues/235):
+allows sorting (thank you Kariton):
 
 
     {
@@ -625,7 +624,7 @@ https://github.com/fboender/ansible-cmdb/issues/235):
 
 To use your custom column file:
 
-    ansible-cmdb -C example/cust_cols.conf -i example/hosts example/out/ > cmdb.html
+    ansible-cmdb-ng -C example/cust_cols.conf -i example/hosts example/out/ > cmdb.html
 
 When opening the `cmdb.html` file in your browser, you may have to hit the
 'Clear settings' button in the top-right before the new columns show up or
@@ -643,11 +642,11 @@ For example, if you want to add a custom column to the `html_fancy` template
 above):
 
 1. Make a copy of the default `html_fancy` template in a new dir. Here, we'll
-   use files from the ansible-cmdb git repository.
+   use files from the ansible-cmdb-ng git repository.
 
         $ mkdir ~/mytemplate
-        $ cp ~/ansible-cmdb/src/ansiblecmdb/data/tpl/html_fancy.tpl ~/mytemplate/
-        $ cp ~/ansible-cmdb/src/ansiblecmdb/data/tpl/html_fancy_defs.html ~/mytemplate/
+        $ cp ~/ansible-cmdb-ng/src/ansiblecmdb_ng/data/tpl/html_fancy.tpl ~/mytemplate/
+        $ cp ~/ansible-cmdb-ng/src/ansiblecmdb_ng/data/tpl/html_fancy_defs.html ~/mytemplate/
 
 1. Edit the `html_fancy_defs.html` file and add an entry to the `cols =`
    section. In this example, we'll add a column for the "BIOS version".
@@ -674,19 +673,19 @@ above):
 1. Finally, render the custom template. For this to work, you **must be in
    the same directory as the custom template!**.
 
-        $ ansible-cmdb -t ./html_fancy -i ~/ansible/hosts ~/ansible/out/ > cmdb.html
+        $ ansible-cmdb-ng -t ./html_fancy -i ~/ansible/hosts ~/ansible/out/ > cmdb.html
 
 If you want to modify the `html_fancy_split` template, you'll need to copy a
 few more files:
 
-    ansible-cmdb (master) $ mkdir ~/mytemplate
-    ansible-cmdb (master) $ cp src/ansiblecmdb/data/tpl/html_fancy_defs.html ~/mytemplate/
-    ansible-cmdb (master) $ cp src/ansiblecmdb/data/tpl/html_fancy_split_detail.tpl ~/mytemplate/
-    ansible-cmdb (master) $ cp src/ansiblecmdb/data/tpl/html_fancy_split_overview.tpl ~/mytemplate/
-    ansible-cmdb (master) $ cp src/ansiblecmdb/data/tpl/html_fancy_split.py ~/mytemplate/
+    ansible-cmdb-ng (master) $ mkdir ~/mytemplate
+    ansible-cmdb-ng (master) $ cp src/ansiblecmdb_ng/data/tpl/html_fancy_defs.html ~/mytemplate/
+    ansible-cmdb-ng (master) $ cp src/ansiblecmdb_ng/data/tpl/html_fancy_split_detail.tpl ~/mytemplate/
+    ansible-cmdb-ng (master) $ cp src/ansiblecmdb_ng/data/tpl/html_fancy_split_overview.tpl ~/mytemplate/
+    ansible-cmdb-ng (master) $ cp src/ansiblecmdb_ng/data/tpl/html_fancy_split.py ~/mytemplate/
 
 This template is a bit special, as it's not a `.tpl`, but a Python script. You
 can use it by pointing the `-t` param to that script:
 
         $ cd ~/mytemplate
-        $ ansible-cmdb -t ./html_fancy_split.py -p output_dir=cmdb -i ~/ansible/hosts ~/ansible/out/
+        $ ansible-cmdb-ng -t ./html_fancy_split.py -p output_dir=cmdb -i ~/ansible/hosts ~/ansible/out/

@@ -6,7 +6,7 @@
 #   $ bash -c ". build.sla && test"
 #
 
-PROG="ansible-cmdb"
+PROG="ansible-cmdb-ng"
 
 test () {
     # Run tests
@@ -18,7 +18,7 @@ test () {
 
 example () {
     # Generate example cmdb
-    PYTHONPATH=lib:src src/ansible-cmdb -q -i example/hosts example/out example/out_custom > cmdb.html
+    PYTHONPATH=lib:src src/ansible-cmdb-ng -q -i example/hosts example/out example/out_custom > cmdb.html
 }
 
 doc () {
@@ -36,7 +36,7 @@ clean () {
     rm -rf example/cmdb/
     rm -rf build/
     rm -rf dist/
-    rm -rf src/ansible_cmdb.egg-info/
+    rm -rf src/ansible_cmdb_ng.egg-info/
 }
 
 _release_check() {
@@ -60,7 +60,7 @@ _release_check() {
             exit 1
         fi
 
-        echo "$REL_VERSION" > src/ansiblecmdb/data/VERSION
+        echo "$REL_VERSION" > src/ansiblecmdb_ng/data/VERSION
     fi
 }
 
@@ -78,7 +78,7 @@ release_src () {
     cp LICENSE $PROG-$REL_VERSION/
     cp README.md $PROG-$REL_VERSION/
     cp contrib/release_Makefile $PROG-$REL_VERSION/Makefile
-    cp contrib/ansible-cmdb.man.1 $PROG-$REL_VERSION/
+    cp contrib/ansible-cmdb-ng.man.1 $PROG-$REL_VERSION/
 
     # Bump version numbers
     find $PROG-$REL_VERSION/ -type f -print0 | xargs -0 sed -i "s/%%MASTER%%/$REL_VERSION/g" 
@@ -93,52 +93,17 @@ release_src () {
 
 release_deb () {
     # Create release package (debian / ubuntu)
-    _release_check "$*"
-
-    mkdir -p rel_deb/usr/bin
-    mkdir -p rel_deb/usr/lib/${PROG}
-    mkdir -p rel_deb/usr/share/doc/$PROG
-    mkdir -p rel_deb/usr/share/man/man1
-
-    # Copy the source to the release directory structure.
-    cp README.md rel_deb/usr/share/doc/$PROG/
-    cp README.html rel_deb/usr/share/doc/$PROG/
-    cp -r src/* rel_deb/usr/lib/${PROG}/
-    cp -r lib/* rel_deb/usr/lib/${PROG}/
-    ln -s ../lib/$PROG/ansible-cmdb rel_deb/usr/bin/ansible-cmdb
-    cp -a contrib/debian/DEBIAN rel_deb/
-    cp contrib/debian/copyright rel_deb/usr/share/doc/$PROG/
-    cp contrib/debian/changelog rel_deb/usr/share/doc/$PROG/
-    gzip -9 rel_deb/usr/share/doc/$PROG/changelog
-    cp -a contrib/ansible-cmdb.man.1 rel_deb/usr/share/man/man1/ansible-cmdb.1
-    gzip -9 rel_deb/usr/share/man/man1/ansible-cmdb.1
-
-    # Bump version numbers
-    find rel_deb/ -type f -print0 | xargs -0 sed -i "s/%%MASTER%%/$REL_VERSION/g" 
-
-    # Create debian pacakge
-    fakeroot dpkg-deb --build rel_deb > /dev/null
-    mv rel_deb.deb dist/$PROG-$REL_VERSION.deb
-
-    # Cleanup
-    rm -rf rel_deb
-    rm -rf $PROG-$REL_VERSION
+    scripts/build-release.sh deb
 }
 
 release_wheel () {
     # Create release package (wheel)
-    _release_check "$*"
-
-    python setup.py -q bdist_wheel --universal
-    rm -rf build
-    echo `git rev-parse --abbrev-ref HEAD | tr "[:lower:]" "[:upper:]"` > src/ansiblecmdb/data/VERSION
+    scripts/build-release.sh wheel
 }
 
 release () {
     # Create release packages
-    release_src "$*"
-    release_deb "$*"
-    release_wheel "$*"
+    scripts/build-release.sh all
 }
 
 pypi_upload () {
@@ -148,7 +113,7 @@ pypi_upload () {
 }
 
 install () {
-    # Install ansible-cmdb
+    # Install ansible-cmdb-ng
     PREFIX=${PREFIX:-/usr/local}
     umask 0022 && mkdir -p $PREFIX/lib/$PROG
     umask 0022 && mkdir -p $PREFIX/man/man1
@@ -156,18 +121,18 @@ install () {
     umask 0022 && cp -r lib/* $PREFIX/lib/$PROG
     umask 0022 && cp LICENSE $PREFIX/lib/$PROG
     umask 0022 && cp README.md $PREFIX/lib/$PROG
-    umask 0022 && gzip -9 -c contrib/ansible-cmdb.man.1 > $PREFIX/man/man1/ansible-cmdb.man.1.gz
-    if [ -f "$PREFIX/bin/ansible-cmdb" ]; then
-        rm "$PREFIX/bin/ansible-cmdb"
+    umask 0022 && gzip -9 -c contrib/ansible-cmdb-ng.man.1 > $PREFIX/man/man1/ansible-cmdb-ng.man.1.gz
+    if [ -f "$PREFIX/bin/ansible-cmdb-ng" ]; then
+        rm "$PREFIX/bin/ansible-cmdb-ng"
     fi
-    umask 0022 && ln -s $PREFIX/lib/ansible-cmdb/ansible-cmdb $PREFIX/bin/ansible-cmdb
+    umask 0022 && ln -s $PREFIX/lib/ansible-cmdb-ng/ansible-cmdb-ng $PREFIX/bin/ansible-cmdb-ng
     echo "Installed in $PREFIX/"
 }
 
 uninstall () {
-    # Uninstall ansible-cmdb
+    # Uninstall ansible-cmdb-ng
     PREFIX=${PREFIX:-/usr/local}
     rm -rf $PREFIX/lib/$PROG
-    rm -rf $PREFIX/man/man/ansible-cmdb*
-    rm -rf $PREFIX/bin/ansible-cmdb
+    rm -rf $PREFIX/man/man/ansible-cmdb-ng*
+    rm -rf $PREFIX/bin/ansible-cmdb-ng
 }

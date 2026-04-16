@@ -6,15 +6,36 @@ The project is exercised primarily on Linux with current Python 3 releases,
 but the code is normal Python packaging and should work anywhere Ansible fact
 output and Python are available.
 
-## Naming Note
+## Does It Require Ansible To Run?
 
-The fork is named `ansible-cmdb-ng`, but the current compatibility command is
-still:
+`ansible-cmdb-ng` does **not** import or depend on the Ansible Python package
+at runtime. The application logic lives inside this package and operates on:
 
-    ansible-cmdb
+- fact files produced by `ansible -m setup --tree ...`
+- fact-cache directories passed with `--fact-cache`
+- static inventory files and directories
+- `host_vars` / `group_vars`
+- dynamic inventory script output
 
-Likewise, the Python package layout in this repository still uses the historic
-`ansiblecmdb` module name while the forked project stabilizes.
+That means an isolated virtual environment is a perfectly reasonable way to run
+the tool.
+
+The only times you still need Ansible itself are outside the package runtime:
+
+- when you want to gather fresh facts with `ansible -m setup`
+- when your workflow depends on an external dynamic inventory script that has
+  its own Ansible or environment assumptions
+
+If you already have fact output on disk, `ansible-cmdb-ng` can render reports
+without Ansible being installed inside the same venv.
+
+## Install Identity
+
+The fork now installs with its own distinct names:
+
+    ansible-cmdb-ng      # console command
+    ansiblecmdb_ng       # Python module
+    ansible-cmdb-ng      # distribution name
 
 ## Local Development Environment
 
@@ -24,31 +45,47 @@ Create an isolated environment from the repository root:
     . .venv/bin/activate
     python3 -m pip install --upgrade pip
 
+At this point everything installed with `pip` stays isolated inside `.venv/`.
+That isolation does not interfere with normal report generation.
+
+On Ubuntu or Debian, make sure the machine has Python venv support installed
+before starting. In practice that usually means the distro's Python 3 venv and
+pip packages are present. If you plan to build wheels or sdists locally,
+install the distro equivalents of `build`, `setuptools`, and `wheel` as well,
+or let `pip` download them into the venv.
+
 ## Editable Install
 
 For day-to-day development, install the checkout in editable mode:
 
     python3 -m pip install -e .
 
-That gives you the `ansible-cmdb` command while keeping imports pointed at
+That gives you the `ansible-cmdb-ng` command while keeping imports pointed at
 your working tree.
 
 Verify the install:
 
-    ansible-cmdb --help
-    ansible-cmdb --version
+    ansible-cmdb-ng --help
+    ansible-cmdb-ng --version
+
+An editable install is the easiest option when you are actively changing code
+in the repository.
 
 ## Run Directly From The Checkout
 
 If you do not want to install the package, you can run the CLI directly from
 the repository:
 
-    PYTHONPATH=lib:src python3 src/ansible-cmdb.py --help
+    PYTHONPATH=lib:src python3 src/ansible-cmdb-ng.py --help
 
 This is also the simplest way to smoke-test local changes without touching a
 virtual environment.
 
 ## Build Packages Locally
+
+If you want to test the exact artifact that would be installed elsewhere,
+build a wheel first and then install that wheel into a clean virtual
+environment.
 
 ### Build a wheel with pip
 
@@ -57,6 +94,12 @@ The most direct supported packaging path from the checkout is:
     python3 -m pip wheel --no-deps --no-build-isolation . -w dist/
 
 This writes a wheel into `dist/`.
+
+Step by step:
+
+    rm -rf dist/
+    python3 -m pip wheel --no-deps --no-build-isolation . -w dist/
+    ls dist/
 
 ### Build wheel and source distribution with build
 
@@ -67,8 +110,8 @@ If you want both a wheel and source tarball:
 
 This produces artifacts in `dist/`, typically including:
 
-- `ansible_cmdb-<version>-py3-none-any.whl`
-- `ansible_cmdb-<version>.tar.gz`
+- `ansible_cmdb_ng-<version>-py3-none-any.whl`
+- `ansible_cmdb_ng-<version>.tar.gz`
 
 ## Install a Built Artifact
 
@@ -76,8 +119,128 @@ To test the built wheel in a fresh environment:
 
     python3 -m venv /tmp/ansible-cmdb-ng-test
     . /tmp/ansible-cmdb-ng-test/bin/activate
-    python3 -m pip install dist/ansible_cmdb-*.whl
-    ansible-cmdb --version
+    python3 -m pip install dist/ansible_cmdb_ng-*.whl
+    ansible-cmdb-ng --version
+
+That workflow is the closest match to how a future `.deb` package will be
+validated: build an artifact, install it into a clean environment, and verify
+the command entry point.
+
+## Recommended Local Packaging Workflow
+
+If you specifically want a repeatable "package first, then install" flow, use:
+
+1. Create a build environment:
+
+       python3 -m venv .venv-build
+       . .venv-build/bin/activate
+       python3 -m pip install --upgrade pip build
+
+2. Build artifacts:
+
+       python3 -m build
+
+3. Create a separate clean test environment:
+
+       deactivate
+       python3 -m venv /tmp/ansible-cmdb-ng-test
+       . /tmp/ansible-cmdb-ng-test/bin/activate
+
+4. Install the wheel:
+
+       python3 -m pip install /path/to/repo/dist/ansible_cmdb_ng-*.whl
+
+5. Verify the install:
+
+       ansible-cmdb-ng --version
+       ansible-cmdb-ng --help
+
+6. Render a sample report:
+
+       ansible-cmdb-ng /path/to/facts > overview.html
+
+If you want to avoid cross-contamination while testing packaging changes, keep
+your build venv and your install-test venv separate.
+
+## Building Release Artifacts
+
+The repository now includes a release helper that builds the two main
+distributable artifacts:
+
+- a Python wheel
+- a Debian/Ubuntu `.deb`
+
+Run both:
+
+    ./scripts/build-release.sh
+
+Build only the wheel:
+
+    ./scripts/build-release.sh wheel
+
+Build only the `.deb`:
+
+    ./scripts/build-release.sh deb
+
+Artifacts are written to:
+
+    dist/
+
+Typical outputs look like:
+
+- `ansible_cmdb_ng-<version>-py3-none-any.whl`
+- `ansible-cmdb-ng_<deb-version>_all.deb`
+
+The Debian package is currently built as a pure-Python `Architecture: all`
+package and is aimed at modern Ubuntu and Debian releases where `python3` is
+available.
+
+## Offline Or Restricted-Network Builds
+
+If you are building in a restricted environment, pay attention to Python build
+backend availability.
+
+`ansible-cmdb-ng` uses `setuptools` as its build backend via `pyproject.toml`.
+That means these commands may try to fetch packaging tools if they are missing
+from the venv:
+
+- `python3 -m pip install -e .`
+- `python3 -m build`
+- `python3 -m pip wheel .`
+
+If network access is limited, pre-install or otherwise provide:
+
+- `setuptools`
+- `wheel`
+- `build` when using `python3 -m build`
+
+In those environments, the most predictable flow is often:
+
+1. Prepare a build venv with packaging tools already installed.
+2. Build a wheel from the source tree.
+3. Install the resulting wheel into a separate clean venv.
+
+That same pattern will also map well to future Debian and Ubuntu package
+builds.
+
+## What Actually Needs To Be Present At Runtime
+
+For normal report generation, the runtime needs:
+
+- Python
+- this package and its Python dependencies
+- input data such as fact files, fact-cache files, or inventory sources
+
+It does **not** need:
+
+- the Ansible Python package
+- an Ansible checkout
+- a system-wide Ansible install, unless you are gathering new facts as part of
+  the same workflow
+
+One practical caveat: if you rely on a dynamic inventory script, that script is
+executed by `ansible-cmdb-ng` and may have its own external dependency
+requirements.
 
 ## Basic Local Run
 
@@ -88,11 +251,11 @@ Generate some Ansible fact output:
 
 Then render a report:
 
-    ansible-cmdb out/ > overview.html
+    ansible-cmdb-ng out/ > overview.html
 
 Or, from the checkout without installing:
 
-    PYTHONPATH=lib:src python3 src/ansible-cmdb.py out/ > overview.html
+    PYTHONPATH=lib:src python3 src/ansible-cmdb-ng.py out/ > overview.html
 
 ## Useful Local Verification Commands
 
@@ -102,9 +265,9 @@ Run the test suite:
 
 Render against example data:
 
-    PYTHONPATH=lib:src python3 src/ansible-cmdb.py example/out > /tmp/cmdb.html
-    PYTHONPATH=lib:src python3 src/ansible-cmdb.py -i example/hosts example/out > /tmp/cmdb.html
-    PYTHONPATH=lib:src python3 src/ansible-cmdb.py -t html_fancy_split -p output_dir=/tmp/cmdb,local_js=1 -i example/hosts example/out
+    PYTHONPATH=lib:src python3 src/ansible-cmdb-ng.py example/out > /tmp/cmdb.html
+    PYTHONPATH=lib:src python3 src/ansible-cmdb-ng.py -i example/hosts example/out > /tmp/cmdb.html
+    PYTHONPATH=lib:src python3 src/ansible-cmdb-ng.py -t html_fancy_split -p output_dir=/tmp/cmdb,local_js=1 -i example/hosts example/out
 
 ## Legacy Helpers
 

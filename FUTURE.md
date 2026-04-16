@@ -6,23 +6,28 @@ durable place that shows both what is already done and what still needs work.
 
 ## Roadmap Summary
 
-| Item | Status |
-| --- | --- |
-| [Replace all `imp` usage](#replace-imp-usage) | Completed |
-| [Modernize packaging and installation](#modernize-packaging-and-installation) | Completed |
-| [Rebuild the test harness for supported Python](#rebuild-the-test-harness) | Completed |
-| [Fix `--limit` parsing](#fix-limit-parsing) | Completed |
-| [Fix parser handling of comments and `:vars` sections](#fix-parser-comments-and-vars) | Completed |
-| [Stop using nondeterministic traversal order](#stop-using-nondeterministic-traversal-order) | Completed |
-| [Fix deep merge semantics](#fix-deep-merge-semantics) | Partially completed |
-| [Improve dynamic inventory support](#improve-dynamic-inventory-support) | Partially completed |
-| [Make rendering robust to partial facts](#make-rendering-robust-to-partial-facts) | Partially completed |
-| [Fix split-output templates to honor `output_dir`](#fix-split-output-templates) | Completed |
-| [Fix `local_js=1` asset handling](#fix-local-js-asset-handling) | Completed |
-| [Reduce logic embedded in Mako templates](#reduce-logic-embedded-in-mako-templates) | Partially completed |
-| [Split CLI from library code cleanly](#split-cli-from-library-code-cleanly) | Completed |
-| [Remove Python 2 support and compatibility baggage](#remove-python-2-support-and-compatibility-baggage) | Completed |
-| [Clean up docs and release workflow](#clean-up-docs-and-release-workflow) | Completed |
+| Phase | Item | Status |
+| --- | --- | --- |
+| `P0` | [Replace all `imp` usage](#replace-imp-usage) | Completed |
+| `P0` | [Modernize packaging and installation](#modernize-packaging-and-installation) | Completed |
+| `P0` | [Rebuild the test harness for supported Python](#rebuild-the-test-harness) | Completed |
+| `P1` | [Fix `--limit` parsing](#fix-limit-parsing) | Completed |
+| `P1` | [Fix parser comments and `:vars` handling](#fix-parser-comments-and-vars) | Completed |
+| `P1` | [Stop nondeterministic traversal order](#stop-using-nondeterministic-traversal-order) | Completed |
+| `P1` | [Fix deep merge semantics](#fix-deep-merge-semantics) | Partially completed |
+| `P1` | [Improve dynamic inventory support](#improve-dynamic-inventory-support) | Partially completed |
+| `P1` | [Make rendering robust to partial facts](#make-rendering-robust-to-partial-facts) | Partially completed |
+| `P1` | [Fix split-output templates to honor `output_dir`](#fix-split-output-templates) | Completed |
+| `P1` | [Fix `local_js=1` asset handling](#fix-local-js-asset-handling) | Completed |
+| `P1` | [Reduce logic embedded in Mako templates](#reduce-logic-embedded-in-mako-templates) | Partially completed |
+| `P2` | [Split CLI from library code cleanly](#split-cli-from-library-code-cleanly) | Completed |
+| `P2` | [Remove Python 2 support and compatibility baggage](#remove-python-2-support-and-compatibility-baggage) | Completed |
+| `P2` | [Clean up docs and release workflow](#clean-up-docs-and-release-workflow) | Completed |
+| `Phase A` | [Build a normalized export foundation](#phase-a-normalized-export-foundation) | Not started |
+| `Phase B` | [Introduce a pluggable sink layer](#phase-b-pluggable-sink-layer) | Not started |
+| `Phase C` | [Add a PostgreSQL writer](#phase-c-postgresql-writer) | Not started |
+| `Phase D` | [Shape the schema for Django](#phase-d-schema-shaped-for-django) | Not started |
+| `Phase E` | [Build the Django frontend](#phase-e-django-frontend) | Not started |
 
 ## Current Focus
 
@@ -530,6 +535,7 @@ approach is to phase it.
 
 ### Recommended phases
 
+<a id="phase-a-normalized-export-foundation"></a>
 #### Phase A: normalized export foundation
 
 Goal:
@@ -549,8 +555,11 @@ Deliverables:
 
 Status:
 
-- this is the first phase I would implement immediately
+- not started
+- this is the first architecture phase I would implement after the current
+  correctness and rendering hardening work
 
+<a id="phase-b-pluggable-sink-layer"></a>
 #### Phase B: pluggable sink layer
 
 Goal:
@@ -569,6 +578,11 @@ Deliverables:
 The important design point is that the sink should consume normalized dataset
 objects rather than raw host dicts.
 
+Status:
+
+- not started
+
+<a id="phase-c-postgresql-writer"></a>
 #### Phase C: PostgreSQL writer
 
 Goal:
@@ -596,6 +610,11 @@ Recommended operational requirements:
 - verbose import summary
 - failure reporting that identifies the host/object being written
 
+Status:
+
+- not started
+
+<a id="phase-d-schema-shaped-for-django"></a>
 #### Phase D: schema shaped for Django
 
 Goal:
@@ -624,6 +643,11 @@ Important design choices:
 - separate current host state from import-run snapshots when possible
 - make provenance explicit rather than destructive-only merges
 
+Status:
+
+- not started
+
+<a id="phase-e-django-frontend"></a>
 #### Phase E: Django frontend
 
 Goal:
@@ -662,6 +686,10 @@ Recommended Django implementation notes:
 - expose a small internal API only after the data model is stable
 - keep import/write logic outside views; prefer management commands and service
   modules
+
+Status:
+
+- not started
 
 ### Suggested PostgreSQL feature sequence
 

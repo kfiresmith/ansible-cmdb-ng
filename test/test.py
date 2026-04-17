@@ -1517,9 +1517,13 @@ class RenderTestCase(unittest.TestCase):
         self.assertIn("overflow-wrap: anywhere;", output)
         self.assertIn("word-break: break-word;", output)
         self.assertIn("white-space: nowrap;", output)
+        self.assertIn("td.cmdb-wrap-long {", output)
+        self.assertIn("max-width: 28rem;", output)
         self.assertIn("#host_overview tbody td:first-child a {", output)
         self.assertIn('content: "↕";', output)
         self.assertIn('content: "↗";', output)
+        self.assertIn("function markLongOverviewCells()", output)
+        self.assertIn("textLength >= 96", output)
 
     def testMarkdownSplitRespectsOutputDirParam(self):
         renderer = Render("markdown_split", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])

@@ -582,6 +582,10 @@ def static_asset_text(data_dir, *parts):
         word-break: break-word;
       }
 
+      #host_overview .dataTables_scrollBody tbody td.cmdb-wrap-long {
+        max-width: 28rem;
+      }
+
       #host_overview .dataTables_scrollBody tbody td:first-child {
         z-index: 2;
         background: rgba(8, 33, 61, 0.98);
@@ -1259,6 +1263,25 @@ def static_asset_text(data_dir, *parts):
     }
   }
 
+  function markLongOverviewCells() {
+    var wrapper = document.querySelector('#host_overview_tbl_wrapper .dataTables_scrollBody');
+    if (!wrapper) {
+      return;
+    }
+
+    var rows = wrapper.querySelectorAll('tbody tr');
+    rows.forEach(function(row) {
+      var cells = row.querySelectorAll('td');
+      cells.forEach(function(cell, index) {
+        var isStickyNameColumn = index === 0;
+        var containsComplexContent = cell.querySelector('.bar, table, ul, ol');
+        var textLength = cell.textContent.trim().length;
+        var shouldWrapLong = !isStickyNameColumn && !containsComplexContent && textLength >= 96;
+        cell.classList.toggle('cmdb-wrap-long', shouldWrapLong);
+      });
+    });
+  }
+
   // Initialize the DataTables jQuery plugin on the host overview table
   var table = $('#host_overview_tbl').DataTable({
     paging: false,
@@ -1288,6 +1311,7 @@ def static_asset_text(data_dir, *parts):
       bindOverviewTopScroller();
       syncOverviewTopScroller();
       syncOverviewStatus();
+      markLongOverviewCells();
     }
   });
 
@@ -1319,6 +1343,7 @@ def static_asset_text(data_dir, *parts):
   table.on('draw.dt column-visibility.dt column-reorder.dt', function () {
     syncOverviewTopScroller();
     syncOverviewStatus();
+    markLongOverviewCells();
   });
 
   // Show and hide columns on button clicks
@@ -1334,6 +1359,7 @@ def static_asset_text(data_dir, *parts):
     columnVisibility[columnId] = column.visible();
     localStorage.setItem("columnVisibility", JSON.stringify(columnVisibility));
     syncOverviewTopScroller();
+    markLongOverviewCells();
   });
 
   // Open the Detailed host information when jumping to a host.
@@ -1347,6 +1373,7 @@ def static_asset_text(data_dir, *parts):
 
   syncOverviewTopScroller();
   syncOverviewStatus();
+  markLongOverviewCells();
 </%def>
 
 <%def name="js_ev_collapse()">

@@ -596,7 +596,8 @@ Audit status:
   the sticky search toolbar and top scrollbar, and the visible-entry tally text
   now matches DataTables wording directly without extra prefix text
 - wide overview values such as long DNS CNAME lists now wrap within table cells
-  instead of rendering as one enormous unbroken line
+  instead of rendering as one enormous unbroken line, using a max-width cap on
+  very long simple-text cells in the split overview table
 - the split HTML overview now also exposes a synced top horizontal scrollbar
   and a sticky header row, so wide tables remain navigable without scrolling to
   the bottom of long host lists first

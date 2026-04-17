@@ -23,7 +23,7 @@ durable place that shows both what is already done and what still needs work.
 | `P2` | [Split CLI from library code cleanly](#split-cli-from-library-code-cleanly) | Completed |
 | `P2` | [Remove Python 2 support and compatibility baggage](#remove-python-2-support-and-compatibility-baggage) | Completed |
 | `P2` | [Clean up docs and release workflow](#clean-up-docs-and-release-workflow) | Completed |
-| `P2` | [Align HTML templates with WHOI brand kit](#align-html-templates-with-whoi-brand-kit) | Completed |
+| `P2` | [Align HTML templates with the project visual system](#align-html-templates-with-the-project-visual-system) | Completed |
 | `P2` | [Prepare a public GitHub release scrub](#prepare-a-public-github-release-scrub) | Partially completed |
 | `Phase A` | [Build a normalized export foundation](#phase-a-normalized-export-foundation) | Partially completed |
 | `Phase B` | [Introduce a pluggable sink layer](#phase-b-pluggable-sink-layer) | Partially completed |
@@ -36,7 +36,7 @@ durable place that shows both what is already done and what still needs work.
 - Phase A normalized export work now that packaging and HTML hardening are in a
   good state
 - preparing the repo for a public GitHub mirror/release without carrying
-  internal WHOI references forward unnecessarily
+  internal organization-specific references forward unnecessarily
 - deciding how to phase the normalized export and direct PostgreSQL write work
 - preparing for the eventual Django-facing data model without jumping into
   Phase D prematurely
@@ -538,18 +538,18 @@ Result:
 - the maintained docs and release path now point at the current packaging and
   verification workflow rather than the legacy helpers
 
-#### Align HTML templates with WHOI brand kit
+#### Align HTML templates with the project visual system
 
 Status: Completed
 
 Goal:
 
-- update the shipped HTML outputs to use WHOI-approved colors, fonts, and
-  related visual styling
+- update the shipped HTML outputs to use the chosen colors, fonts, and related
+  visual styling consistently
 
 Audit status:
 
-- the shared `html_fancy_defs.html` stylesheet now uses WHOI-derived CSS custom
+- the shared `html_fancy_defs.html` stylesheet now uses project brand CSS custom
   properties for the primary palette:
   - dark blue `#041E42`
   - bright blue `#00A9E0`
@@ -558,9 +558,9 @@ Audit status:
   - cool gray `#53565A`
   - light neutrals `#BBBCBC` and `#E6E7E8`
 - the shared HTML header, footer, links, overview table, controls, and detail
-  sections now use those WHOI colors instead of the previous generic blues,
+  sections now use that palette instead of the previous generic blues,
   teals, and grays
-- the shared HTML templates now use WHOI-approved font stacks:
+- the shared HTML templates now use the selected brand font stacks:
   - `Tide Sans` first when available
   - `Red Hat Display` as the approved substitute when remote fonts are allowed
   - `Arial` as the compatibility fallback
@@ -568,7 +568,7 @@ Audit status:
 - remote Google Fonts loading is only enabled for non-`local_js` HTML output,
   which preserves offline-friendly local output behavior while still improving
   branded typography for normal hosted viewing
-- the shared HTML layout now has a stronger WHOI-style hierarchy pass:
+- the shared HTML layout now has a stronger visual hierarchy pass:
   - card-style host detail surfaces
   - refined section dividers and table treatments
   - pill-style control affordances
@@ -624,22 +624,23 @@ Audit status:
   including the space between the fixed header and the overview card
 - the overview table no longer depends on the old sort-arrow image assets for
   its sort and filter affordances; those cues now come from CSS-native glyphs
-- `test/test.py` now checks for the WHOI palette variables, approved font stack,
-  the responsive branded CSS block, and newer WHOI-style ergonomic CSS markers
+- `test/test.py` now checks for the brand palette variables, the selected font
+  stack, the responsive branded CSS block, and the newer ergonomic CSS markers
   in rendered HTML output
-- this work is grounded in the user-added local BrandKit files:
+- this work was guided by local visual-system reference material added during
+  implementation:
   - `../ai-brandkit/brand/quick-rules.md`
   - `../ai-brandkit/brand/colors/palette.md`
   - `../ai-brandkit/brand/typography/typography.md`
 
 Planned scope:
 
-- apply the WHOI color palette to `html_fancy` and any related static assets
-- update font usage to match WHOI-approved type choices
+- apply the selected color palette to `html_fancy` and any related static assets
+- update font usage to match the chosen type system
 - preserve current behavior for split output, single-file output, and
   `local_js=1` portability while changing presentation
-- prefer implementation against concrete local BrandKit files rather than
-  guessing colors or typography
+- prefer implementation against concrete local visual-system references rather
+  than guessing colors or typography
 
 Follow-up:
 
@@ -653,13 +654,13 @@ Status: Partially completed
 
 Goal:
 
-- identify and remove or generalize local WHOI-specific references before
+- identify and remove or generalize local organization-specific references before
   mirroring the project publicly on GitHub
 
 Audit status:
 
-- a repo-wide scan of the tracked `ansible-cmdb` tree found live WHOI references
-  in:
+- a repo-wide scan of the tracked `ansible-cmdb` tree found live
+  organization-specific references in:
   - `setup.py`
   - `src/ansiblecmdb_ng/version.py`
   - `contrib/debian/copyright`
@@ -675,11 +676,11 @@ Audit status:
 - the generated `egg-info` metadata should not be hand-edited; it will refresh
   automatically after the source metadata points at the public repository
 - the shipped HTML templates now use neutral `--brand-*` CSS custom property
-  names rather than `--whoi-*`, while preserving the same palette and styling
+  names while preserving the same palette and styling
 - `test/test.py` now asserts those neutral `--brand-*` names directly
-- `FUTURE.md` still contains historical notes about WHOI branding and local
-  BrandKit sources; before a public mirror, those notes should be rewritten into
-  generic visual-refresh language or moved out of the public-facing roadmap
+- `FUTURE.md` still contains some historical notes about local branding
+  references and should continue to be normalized into generic visual-refresh
+  language before a public mirror
 
 GitHub-side release prep:
 
@@ -694,7 +695,8 @@ Recommended execution order:
 
 - replace internal repository URLs in source metadata first
 - rename the public-facing HTML/test variable names next
-- scrub or rewrite the historical WHOI notes in `FUTURE.md`
+- scrub or rewrite the remaining organization-specific historical notes in
+  `FUTURE.md`
 - regenerate packaging metadata and verify builds after the metadata updates
 
 ## GitHub Backlog Triage

@@ -668,7 +668,8 @@ Audit status:
   - `FUTURE.md`
   - generated packaging metadata under `src/ansible_cmdb_ng.egg-info/`
 - the internal GitLab URLs in `setup.py`, `version.py`, and Debian packaging
-  metadata should be replaced with the eventual public GitHub repository URL
+  metadata are now pointed at the public GitHub repository:
+  `https://github.com/kfiresmith/ansible-cmdb-ng.git`
 - the generated `egg-info` metadata should not be hand-edited; it will refresh
   automatically after the source metadata points at the public repository
 - the shipped HTML templates currently use `--whoi-*` CSS custom property names;

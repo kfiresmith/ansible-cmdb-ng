@@ -8,7 +8,7 @@ except ImportError:  # pragma: no cover
 
 
 PACKAGE_NAME = "ansible-cmdb-ng"
-PROJECT_URL = "https://gitlab-internal.whoi.edu/information-services/is-linux/ansible-cmdb-ng"
+PROJECT_URL = "https://github.com/kfiresmith/ansible-cmdb-ng.git"
 VERSION_FILE = Path(__file__).resolve().parent / "data" / "VERSION"
 
 

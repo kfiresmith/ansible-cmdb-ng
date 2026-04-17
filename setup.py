@@ -22,7 +22,7 @@ setup(
     description="Generate CMDB-style reports from Ansible fact gathering output",
     long_description=read_text("README.md"),
     long_description_content_type="text/markdown",
-    url="https://gitlab-internal.whoi.edu/information-services/is-linux/ansible-cmdb-ng",
+    url="https://github.com/kfiresmith/ansible-cmdb-ng.git",
     author="ansible-cmdb-ng contributors",
     package_dir={"": "src"},
     packages=find_packages("src"),

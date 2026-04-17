@@ -680,6 +680,13 @@ Audit status:
 - the shipped HTML templates now use neutral `--brand-*` CSS custom property
   names while preserving the same palette and styling
 - `test/test.py` now asserts those neutral `--brand-*` names directly
+- the old pre-`src/` compatibility baggage is now reduced further:
+  - the obsolete top-level `lib/` mirror is gone
+  - the legacy `build.sla` automation file is gone
+  - the old `contrib/release_Makefile` installer helper is gone
+  - dead DataTables CSS sort-arrow image assets are gone
+  - the stale generated `example/html_fancy.html` snapshot is gone
+  - `example/generate.sh` now uses `PYTHONPATH=../src`
 - `FUTURE.md` still contains some historical notes about local branding
   references and should continue to be normalized into generic visual-refresh
   language before a public mirror

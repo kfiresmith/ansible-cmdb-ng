@@ -124,11 +124,7 @@ src/ansiblecmdb_ng/_vendor/yaml3/__pycache__/scanner.cpython-312.pyc
 src/ansiblecmdb_ng/_vendor/yaml3/__pycache__/serializer.cpython-312.pyc
 src/ansiblecmdb_ng/_vendor/yaml3/__pycache__/tokens.cpython-312.pyc
 src/ansiblecmdb_ng/data/VERSION
-src/ansiblecmdb_ng/data/static/images/sort_asc.png
-src/ansiblecmdb_ng/data/static/images/sort_both.png
-src/ansiblecmdb_ng/data/static/images/sort_desc.png
 src/ansiblecmdb_ng/data/static/js/jquery-1.10.2.min.js
-src/ansiblecmdb_ng/data/static/js/jquery.dataTables.css
 src/ansiblecmdb_ng/data/static/js/jquery.dataTables.js
 src/ansiblecmdb_ng/data/tpl/csv.tpl
 src/ansiblecmdb_ng/data/tpl/html_fancy.tpl

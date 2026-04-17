@@ -674,11 +674,9 @@ Audit status:
   author attribution line that did not accurately describe this maintained fork
 - the generated `egg-info` metadata should not be hand-edited; it will refresh
   automatically after the source metadata points at the public repository
-- the shipped HTML templates currently use `--whoi-*` CSS custom property names;
-  for a public release these should be generalized to neutral project-scoped
-  names such as `--brand-*` or `--cmdb-*` while preserving the chosen palette
-- `test/test.py` currently asserts those `--whoi-*` names directly and should be
-  updated alongside the CSS variable rename
+- the shipped HTML templates now use neutral `--brand-*` CSS custom property
+  names rather than `--whoi-*`, while preserving the same palette and styling
+- `test/test.py` now asserts those neutral `--brand-*` names directly
 - `FUTURE.md` still contains historical notes about WHOI branding and local
   BrandKit sources; before a public mirror, those notes should be rewritten into
   generic visual-refresh language or moved out of the public-facing roadmap

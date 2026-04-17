@@ -202,24 +202,24 @@ def static_asset_text(data_dir, *parts):
       % endif
 
       :root {
-        --whoi-navy: #041E42;
-        --whoi-bright: #00A9E0;
-        --whoi-blue: #0069B1;
-        --whoi-teal: #00B7BD;
-        --whoi-steel-900: #17385D;
-        --whoi-steel-800: #244F78;
-        --whoi-steel-700: #2F5F8A;
-        --whoi-panel: rgba(4, 30, 66, 0.82);
-        --whoi-panel-strong: rgba(4, 30, 66, 0.92);
-        --whoi-panel-soft: rgba(17, 43, 74, 0.74);
-        --whoi-text-light: rgba(255, 255, 255, 0.94);
-        --whoi-text-muted: rgba(230, 231, 232, 0.88);
-        --whoi-line-light: rgba(255, 255, 255, 0.14);
-        --whoi-gray-700: #53565A;
-        --whoi-gray-400: #BBBCBC;
-        --whoi-gray-200: #E6E7E8;
-        --whoi-white: #FFFFFF;
-        --whoi-coral: #EE5340;
+        --brand-navy: #041E42;
+        --brand-bright: #00A9E0;
+        --brand-blue: #0069B1;
+        --brand-teal: #00B7BD;
+        --brand-steel-900: #17385D;
+        --brand-steel-800: #244F78;
+        --brand-steel-700: #2F5F8A;
+        --brand-panel: rgba(4, 30, 66, 0.82);
+        --brand-panel-strong: rgba(4, 30, 66, 0.92);
+        --brand-panel-soft: rgba(17, 43, 74, 0.74);
+        --brand-text-light: rgba(255, 255, 255, 0.94);
+        --brand-text-muted: rgba(230, 231, 232, 0.88);
+        --brand-line-light: rgba(255, 255, 255, 0.14);
+        --brand-gray-700: #53565A;
+        --brand-gray-400: #BBBCBC;
+        --brand-gray-200: #E6E7E8;
+        --brand-white: #FFFFFF;
+        --brand-coral: #EE5340;
         --font-brand-sans: "Tide Sans", "Red Hat Display", Arial, sans-serif;
         --font-brand-display: "Dharma Gothic M", "Tide Sans", "Red Hat Display", Arial, sans-serif;
         --font-brand-serif: "Cormorant Garamond", Georgia, serif;
@@ -228,7 +228,7 @@ def static_asset_text(data_dir, *parts):
       }
 
       html {
-        background: var(--whoi-navy);
+        background: var(--brand-navy);
       }
 
       *, body {
@@ -239,17 +239,17 @@ def static_asset_text(data_dir, *parts):
       body {
         min-height: 100vh;
         line-height: 1.5;
-        color: var(--whoi-gray-700);
-        background: linear-gradient(180deg, var(--whoi-steel-900) 0%, var(--whoi-steel-800) 34%, var(--whoi-steel-700) 100%);
+        color: var(--brand-gray-700);
+        background: linear-gradient(180deg, var(--brand-steel-900) 0%, var(--brand-steel-800) 34%, var(--brand-steel-700) 100%);
       }
 
       a {
-        color: var(--whoi-blue);
+        color: var(--brand-blue);
         text-decoration: none;
       }
 
       a:hover {
-        color: var(--whoi-bright);
+        color: var(--brand-bright);
       }
 
       b,
@@ -269,8 +269,8 @@ def static_asset_text(data_dir, *parts):
         overflow: auto;
         padding: 18px 20px;
         z-index: 1000;
-        color: var(--whoi-white);
-        background: var(--whoi-navy);
+        color: var(--brand-white);
+        background: var(--brand-navy);
         box-shadow: 0 16px 32px rgba(4, 30, 66, 0.22);
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
@@ -292,7 +292,7 @@ def static_asset_text(data_dir, *parts):
       }
 
       header #clear_settings a {
-        color: var(--whoi-white);
+        color: var(--brand-white);
         font-weight: 700;
         padding: 8px 12px;
         background-color: rgba(0, 169, 224, 0.18);
@@ -321,7 +321,7 @@ def static_asset_text(data_dir, *parts):
       header #top a {
         line-height: 32px;
         margin-left: 40px;
-        color: var(--whoi-white);
+        color: var(--brand-white);
         border-bottom: 1px solid rgba(255, 255, 255, 0.35);
       }
 
@@ -339,14 +339,14 @@ def static_asset_text(data_dir, *parts):
         padding: 8px 12px;
         font-size: 0.72rem;
         text-align: right;
-        color: var(--whoi-gray-700);
+        color: var(--brand-gray-700);
         background-color: rgba(230, 231, 232, 0.94);
         border-top: 1px solid rgba(83, 86, 90, 0.16);
         backdrop-filter: blur(8px);
       }
 
       footer a {
-        color: var(--whoi-navy);
+        color: var(--brand-navy);
         font-weight: 700;
       }
 
@@ -357,7 +357,7 @@ def static_asset_text(data_dir, *parts):
         position: sticky;
         top: 88px;
         z-index: 15;
-        background: var(--whoi-panel-soft);
+        background: var(--brand-panel-soft);
         border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 20px;
         box-shadow: 0 14px 28px rgba(4, 30, 66, 0.18);
@@ -371,7 +371,7 @@ def static_asset_text(data_dir, *parts):
         font-size: 1.2rem;
         font-weight: 700;
         letter-spacing: 0.01em;
-        color: var(--whoi-white);
+        color: var(--brand-white);
       }
 
       #col_toggles h2 {
@@ -389,8 +389,8 @@ def static_asset_text(data_dir, *parts):
         line-height: 32px;
         padding: 0px 15px;
         margin-right: 6px;
-        color: var(--whoi-white);
-        background: linear-gradient(135deg, var(--whoi-steel-800), var(--whoi-blue));
+        color: var(--brand-white);
+        background: linear-gradient(135deg, var(--brand-steel-800), var(--brand-blue));
         box-shadow: var(--shadow-chip);
         border-radius: 999px;
         border: 1px solid rgba(255, 255, 255, 0.14);
@@ -424,8 +424,8 @@ def static_asset_text(data_dir, *parts):
         margin-top: 24px;
         margin-left: 0;
         padding: 18px 18px 8px 18px;
-        background: var(--whoi-panel);
-        border: 1px solid var(--whoi-line-light);
+        background: var(--brand-panel);
+        border: 1px solid var(--brand-line-light);
         border-radius: 20px;
         box-shadow: 0 18px 40px rgba(4, 30, 66, 0.18);
         max-width: 100%;
@@ -441,7 +441,7 @@ def static_asset_text(data_dir, *parts):
         margin-bottom: 12px;
         padding: 0 0 10px;
         background: rgba(4, 30, 66, 0.98);
-        border-bottom: 1px solid var(--whoi-line-light);
+        border-bottom: 1px solid var(--brand-line-light);
       }
 
       #host_overview_toolbar_meta {
@@ -462,7 +462,7 @@ def static_asset_text(data_dir, *parts):
         margin-bottom: 10px;
         padding-bottom: 6px;
         background: rgba(4, 30, 66, 0.98);
-        border-bottom: 1px solid var(--whoi-line-light);
+        border-bottom: 1px solid var(--brand-line-light);
         -webkit-overflow-scrolling: touch;
       }
 
@@ -515,7 +515,7 @@ def static_asset_text(data_dir, *parts):
       }
 
       #host_overview tr {
-        border-bottom: 1px solid var(--whoi-line-light);
+        border-bottom: 1px solid var(--brand-line-light);
       }
 
       #host_overview tr:hover {
@@ -526,7 +526,7 @@ def static_asset_text(data_dir, *parts):
       #host_overview .dataTables_scrollHead thead th {
         z-index: 15;
         text-align: left;
-        color: var(--whoi-text-light);
+        color: var(--brand-text-light);
         padding: 16px 28px 10px 16px;
         font-weight: 700;
         cursor: pointer;
@@ -548,13 +548,13 @@ def static_asset_text(data_dir, *parts):
       #host_overview thead th.sorting_desc::after,
       #host_overview .dataTables_scrollHead thead th.sorting_desc::after {
         content: "↓";
-        color: var(--whoi-blue);
+        color: var(--brand-blue);
       }
 
       #host_overview thead th.sorting_asc::after,
       #host_overview .dataTables_scrollHead thead th.sorting_asc::after {
         content: "↑";
-        color: var(--whoi-blue);
+        color: var(--brand-blue);
       }
 
       #host_overview thead th:first-child,
@@ -577,7 +577,7 @@ def static_asset_text(data_dir, *parts):
       }
 
       #host_overview tbody td {
-        color: var(--whoi-text-light);
+        color: var(--brand-text-light);
         padding: 10px 12px;
         vertical-align: middle;
         background: transparent;
@@ -594,7 +594,7 @@ def static_asset_text(data_dir, *parts):
         z-index: 2;
         background: rgba(8, 33, 61, 0.98);
         box-shadow: 12px 0 18px rgba(4, 30, 66, 0.16);
-        color: var(--whoi-white);
+        color: var(--brand-white);
         font-size: 1.02rem;
         font-weight: 700;
         letter-spacing: 0.01em;
@@ -612,7 +612,7 @@ def static_asset_text(data_dir, *parts):
       }
 
       #host_overview tbody a {
-        color: var(--whoi-bright);
+        color: var(--brand-bright);
       }
 
       #host_overview tbody td:first-child a {
@@ -622,7 +622,7 @@ def static_asset_text(data_dir, *parts):
 
       #host_overview_tbl_filter {
         float: none;
-        color: var(--whoi-text-muted);
+        color: var(--brand-text-muted);
         padding-bottom: 0;
         font-weight: 600;
         width: 100%;
@@ -636,7 +636,7 @@ def static_asset_text(data_dir, *parts):
         border: 1px solid rgba(255, 255, 255, 0.16);
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.08);
-        color: var(--whoi-white);
+        color: var(--brand-white);
         box-shadow: inset 0 1px 2px rgba(4, 30, 66, 0.16);
       }
 
@@ -652,7 +652,7 @@ def static_asset_text(data_dir, *parts):
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        color: var(--whoi-white);
+        color: var(--brand-white);
         padding: 5px 12px;
         border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 999px;
@@ -662,7 +662,7 @@ def static_asset_text(data_dir, *parts):
       #host_overview_tbl_filter #filter_link a::before {
         content: "↗";
         font-size: 0.9rem;
-        color: var(--whoi-blue);
+        color: var(--brand-blue);
       }
 
       #host_overview_status {
@@ -675,13 +675,13 @@ def static_asset_text(data_dir, *parts):
       }
 
       #host_overview_status .detail {
-        color: var(--whoi-white);
+        color: var(--brand-white);
         font-weight: 700;
       }
 
       #host_overview_tbl_info {
         display: none;
-        color: var(--whoi-gray-400);
+        color: var(--brand-gray-400);
         font-size: 0.86rem;
       }
 
@@ -697,24 +697,24 @@ def static_asset_text(data_dir, *parts):
         border: 1px solid rgba(4, 30, 66, 0.45);
         padding: 1px;
         margin-right: 4px;
-        color: var(--whoi-white);
+        color: var(--brand-white);
         text-align: center;
       }
 
       #host_overview .prog_bar_used {
         display: block;
         height: 12px;
-        background: linear-gradient(90deg, var(--whoi-blue), var(--whoi-teal));
+        background: linear-gradient(90deg, var(--brand-blue), var(--brand-teal));
       }
 
       #host_overview tbody td.error a,
       #host_overview .error,
       #hosts .error {
-        color: var(--whoi-coral);
+        color: var(--brand-coral);
       }
 
       #host_overview span.usage_detail {
-        color: var(--whoi-gray-700);
+        color: var(--brand-gray-700);
       }
 
       #hosts {
@@ -730,15 +730,15 @@ def static_asset_text(data_dir, *parts):
       #hosts a.toggle-all {
         margin-top: 20px;
         display: inline-block;
-        color: var(--whoi-blue);
+        color: var(--brand-blue);
       }
 
       #hosts a {
-        color: var(--whoi-blue);
+        color: var(--brand-blue);
       }
 
       #hosts p.desc {
-        color: var(--whoi-gray-700);
+        color: var(--brand-gray-700);
         margin-bottom: 32px;
         max-width: 800px;
       }
@@ -749,7 +749,7 @@ def static_asset_text(data_dir, *parts):
       #hosts h4.uncollapsed::before,
       #hosts h5.collapsed::before,
       #hosts h5.uncollapsed::before {
-        color: var(--whoi-bright);
+        color: var(--brand-bright);
         margin-right: 16px;
         font-weight: 200;
         font-size: large;
@@ -796,7 +796,7 @@ def static_asset_text(data_dir, *parts):
         font-size: 2rem;
         letter-spacing: 0.02em;
         text-transform: uppercase;
-        color: var(--whoi-navy);
+        color: var(--brand-navy);
       }
 
       #hosts h3.uncollapsed {
@@ -807,7 +807,7 @@ def static_asset_text(data_dir, *parts):
       #hosts h5 {
         font-family: var(--font-brand-sans);
         font-weight: 700;
-        color: var(--whoi-navy);
+        color: var(--brand-navy);
         margin-top: 32px;
         margin-bottom: 18px;
       }
@@ -824,14 +824,14 @@ def static_asset_text(data_dir, *parts):
 
       #hosts th {
         text-align: left;
-        color: var(--whoi-gray-700);
+        color: var(--brand-gray-700);
         padding-bottom: 10px;
         font-weight: 700;
       }
 
       #hosts td {
         padding-left: 16px;
-        color: var(--whoi-gray-700);
+        color: var(--brand-gray-700);
         padding-bottom: 10px;
       }
 

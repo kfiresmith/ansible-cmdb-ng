@@ -1670,7 +1670,7 @@ class RenderTestCase(unittest.TestCase):
         self.assertNotIn("sort_desc.png", output)
         self.assertNotIn("sort_asc.png", output)
 
-    def testHtmlFancyIncludesWhoiBrandStyles(self):
+    def testHtmlFancyIncludesBrandStyles(self):
         renderer = Render("html_fancy", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])
         hosts = {
             "example.local": {
@@ -1694,12 +1694,12 @@ class RenderTestCase(unittest.TestCase):
         if isinstance(output, bytes):
             output = output.decode("utf8")
         self.assertIn("Ansible-CMDB-ng", output)
-        self.assertIn("--whoi-navy: #041E42;", output)
-        self.assertIn("--whoi-steel-900: #17385D;", output)
-        self.assertIn("--whoi-panel-strong: rgba(4, 30, 66, 0.92);", output)
+        self.assertIn("--brand-navy: #041E42;", output)
+        self.assertIn("--brand-steel-900: #17385D;", output)
+        self.assertIn("--brand-panel-strong: rgba(4, 30, 66, 0.92);", output)
         self.assertIn('"Tide Sans", "Red Hat Display", Arial, sans-serif', output)
         self.assertIn("@media (max-width: 900px)", output)
-        self.assertIn("linear-gradient(180deg, var(--whoi-steel-900) 0%, var(--whoi-steel-800) 34%, var(--whoi-steel-700) 100%);", output)
+        self.assertIn("linear-gradient(180deg, var(--brand-steel-900) 0%, var(--brand-steel-800) 34%, var(--brand-steel-700) 100%);", output)
         self.assertIn("border-radius: 999px;", output)
         self.assertIn("#col_toggles {", output)
         self.assertIn("top: 88px;", output)

@@ -577,6 +577,9 @@ def static_asset_text(data_dir, *parts):
         padding: 10px 12px;
         vertical-align: middle;
         background: transparent;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: break-word;
       }
 
       #host_overview .dataTables_scrollBody tbody td:first-child {
@@ -587,6 +590,9 @@ def static_asset_text(data_dir, *parts):
         font-size: 1.02rem;
         font-weight: 700;
         letter-spacing: 0.01em;
+        white-space: nowrap;
+        overflow-wrap: normal;
+        word-break: normal;
       }
 
       #host_overview .dataTables_scrollBody tbody tr:nth-child(even) td:first-child {

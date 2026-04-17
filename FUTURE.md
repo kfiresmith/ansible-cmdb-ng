@@ -25,7 +25,7 @@ durable place that shows both what is already done and what still needs work.
 | `P2` | [Clean up docs and release workflow](#clean-up-docs-and-release-workflow) | Completed |
 | `P2` | [Align HTML templates with WHOI brand kit](#align-html-templates-with-whoi-brand-kit) | Completed |
 | `Phase A` | [Build a normalized export foundation](#phase-a-normalized-export-foundation) | Partially completed |
-| `Phase B` | [Introduce a pluggable sink layer](#phase-b-pluggable-sink-layer) | Not started |
+| `Phase B` | [Introduce a pluggable sink layer](#phase-b-pluggable-sink-layer) | Partially completed |
 | `Phase C` | [Add a PostgreSQL writer](#phase-c-postgresql-writer) | Not started |
 | `Phase D` | [Shape the schema for Django](#phase-d-schema-shaped-for-django) | Not started |
 | `Phase E` | [Build the Django frontend](#phase-e-django-frontend) | Not started |
@@ -877,12 +877,19 @@ Audit status:
   - `sink`
   - `normalized_inventory`
   into Mako and Python template entrypoints
+- `ansiblecmdb_ng.sinks.sql` now provides a first non-template sink module that
+  renders SQL directly from `NormalizedInventory` / `SinkContext`
+- `sql_native.py` now exposes that Python SQL sink through the existing
+  renderer infrastructure without changing the default `sql.tpl` path yet
 - `sql.tpl` now consumes the injected `normalized_inventory` boundary instead of
   deciding for itself how to normalize incoming hosts
 - `test/test.py` now covers:
   - direct sink-context construction
   - Mako renderer sink injection
   - Python renderer sink injection
+  - direct SQL sink rendering from normalized inventory
+  - SQL sink rendering through `SinkContext`
+  - the `sql_native` Python renderer path
 
 What is still incomplete:
 

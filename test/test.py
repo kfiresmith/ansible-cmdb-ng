@@ -33,6 +33,7 @@ from ansiblecmdb_ng.normalized import (
     normalized_host_summaries,
 )
 from ansiblecmdb_ng.sink import SinkContext, build_sink_context
+from ansiblecmdb_ng.sinks.sql import render_sql_inventory, render_sql_sink
 from ansiblecmdb_ng.presenter import (
     column_values,
     host_all_ipv6,
@@ -1227,6 +1228,89 @@ class UtilityTestCase(unittest.TestCase):
                 )
             output = Render(template_path, [tmpdir]).render(hosts, {})
         self.assertEqual(output, "1|1")
+
+    def testSqlSinkRendersNormalizedInventory(self):
+        hosts = {
+            "app.local": {
+                "name": "app.local",
+                "ansible_facts": {
+                    "ansible_fqdn": "app.local",
+                    "ansible_default_ipv4": {"address": "10.1.2.3"},
+                    "ansible_distribution": "Debian",
+                    "ansible_distribution_version": "12",
+                    "ansible_system": "Linux",
+                    "ansible_kernel": "6.1.0",
+                    "ansible_architecture": "x86_64",
+                    "ansible_userspace_architecture": "x86_64",
+                    "ansible_virtualization_type": "kvm",
+                    "ansible_virtualization_role": "guest",
+                    "ansible_processor": ["0", "Example CPU"],
+                    "ansible_processor_vcpus": 4,
+                    "ansible_memtotal_mb": 8192,
+                    "ansible_mounts": [
+                        {"mount": "/", "size_total": 20 * 1073741824, "size_available": 8 * 1073741824},
+                    ],
+                },
+            },
+            "quote's-host.local": {
+                "name": "quote's-host.local",
+                "ansible_facts": {
+                    "ansible_fqdn": "quote's-host.local",
+                    "ansible_distribution": "Debian",
+                    "ansible_distribution_version": "12",
+                    "ansible_system": "Linux",
+                    "ansible_virtualization_type": "kvm",
+                    "ansible_virtualization_role": "guest",
+                },
+            },
+        }
+        inventory = normalize_inventory(hosts)
+        output = render_sql_inventory(inventory)
+        self.assertIn("DROP TABLE IF EXISTS hosts;", output)
+        self.assertIn("CREATE TABLE hosts", output)
+        self.assertIn("'app.local'", output)
+        self.assertIn("'10.1.2.3'", output)
+        self.assertIn("'Example CPU'", output)
+        self.assertIn("quote''s-host.local", output)
+        self.assertEqual(output.count("INSERT INTO hosts"), 2)
+
+    def testSqlSinkConsumesSinkContext(self):
+        hosts = {
+            "app.local": {
+                "name": "app.local",
+                "ansible_facts": {},
+            }
+        }
+        sink = build_sink_context(hosts, {})
+        output = render_sql_sink(sink)
+        self.assertIn("INSERT INTO hosts", output)
+        self.assertIn("'app.local'", output)
+
+    def testSqlNativeRendererUsesPythonSinkModule(self):
+        tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]
+        hosts = {
+            "app.local": {
+                "name": "app.local",
+                "ansible_facts": {
+                    "ansible_distribution": "Debian",
+                    "ansible_distribution_version": "12",
+                    "ansible_system": "Linux",
+                },
+            }
+        }
+        params = {
+            "version": "test",
+            "data_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "lib_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+            "log": logging.getLogger(__name__),
+            "local_js": "0",
+            "columns": None,
+            "exclude_columns": None,
+            "cust_cols": [],
+        }
+        output = Render("sql_native", tpl_dir).render(hosts, params)
+        self.assertIn("INSERT INTO hosts", output)
+        self.assertIn("'app.local'", output)
 
     def testPresenterBuildsOperatingSystemRows(self):
         host = {

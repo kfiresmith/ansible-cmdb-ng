@@ -885,6 +885,10 @@ Audit status:
   into Mako and Python template entrypoints
 - `ansiblecmdb_ng.sinks.sql` now provides a first non-template sink module that
   renders SQL directly from `NormalizedInventory` / `SinkContext`
+- the sink layer now also has a small structured result contract via
+  `SinkResult` / `SinkWarning`, and the SQL sink exposes result-oriented helpers
+  with host/statement metadata while keeping the existing text-returning APIs
+  intact
 - `sql_native.py` now exposes that Python SQL sink through the existing
   renderer infrastructure without changing the default `sql.tpl` path yet
 - `sql.tpl` now consumes the injected `normalized_inventory` boundary instead of
@@ -894,6 +898,7 @@ Audit status:
   - Mako renderer sink injection
   - Python renderer sink injection
   - direct SQL sink rendering from normalized inventory
+  - structured SQL sink result rendering
   - SQL sink rendering through `SinkContext`
   - the `sql_native` Python renderer path
 

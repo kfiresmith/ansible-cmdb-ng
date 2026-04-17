@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ansiblecmdb_ng.normalized import normalize_inventory
 
@@ -7,6 +7,20 @@ from ansiblecmdb_ng.normalized import normalize_inventory
 class SinkContext:
     inventory: object
     params: dict
+
+
+@dataclass(frozen=True)
+class SinkWarning:
+    code: str
+    message: str
+
+
+@dataclass(frozen=True)
+class SinkResult:
+    kind: str
+    content: str
+    metadata: dict = field(default_factory=dict)
+    warnings: tuple = ()
 
 
 def build_sink_context(hosts, params=None):

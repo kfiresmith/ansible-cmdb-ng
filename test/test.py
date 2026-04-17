@@ -32,8 +32,13 @@ from ansiblecmdb_ng.normalized import (
     normalized_host_datasets,
     normalized_host_summaries,
 )
-from ansiblecmdb_ng.sink import SinkContext, build_sink_context
-from ansiblecmdb_ng.sinks.sql import render_sql_inventory, render_sql_sink
+from ansiblecmdb_ng.sink import SinkContext, SinkResult, build_sink_context
+from ansiblecmdb_ng.sinks.sql import (
+    render_sql_inventory,
+    render_sql_inventory_result,
+    render_sql_sink,
+    render_sql_sink_result,
+)
 from ansiblecmdb_ng.presenter import (
     column_values,
     host_all_ipv6,
@@ -1290,6 +1295,25 @@ class UtilityTestCase(unittest.TestCase):
         self.assertIn("quote''s-host.local", output)
         self.assertEqual(output.count("INSERT INTO hosts"), 2)
 
+    def testSqlSinkReturnsStructuredInventoryResult(self):
+        hosts = {
+            "app.local": {
+                "name": "app.local",
+                "ansible_facts": {},
+            }
+        }
+        result = render_sql_inventory_result(normalize_inventory(hosts))
+        self.assertEqual(
+            result,
+            SinkResult(
+                kind="sql",
+                content=result.content,
+                metadata={"host_count": 1, "statement_count": 3},
+                warnings=(),
+            ),
+        )
+        self.assertIn("INSERT INTO hosts", result.content)
+
     def testSqlSinkConsumesSinkContext(self):
         hosts = {
             "app.local": {
@@ -1301,6 +1325,20 @@ class UtilityTestCase(unittest.TestCase):
         output = render_sql_sink(sink)
         self.assertIn("INSERT INTO hosts", output)
         self.assertIn("'app.local'", output)
+
+    def testSqlSinkResultConsumesSinkContext(self):
+        hosts = {
+            "app.local": {
+                "name": "app.local",
+                "ansible_facts": {},
+            }
+        }
+        sink = build_sink_context(hosts, {})
+        result = render_sql_sink_result(sink)
+        self.assertEqual(result.kind, "sql")
+        self.assertEqual(result.metadata["host_count"], 1)
+        self.assertEqual(result.metadata["statement_count"], 3)
+        self.assertIn("'app.local'", result.content)
 
     def testSqlNativeRendererUsesPythonSinkModule(self):
         tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]

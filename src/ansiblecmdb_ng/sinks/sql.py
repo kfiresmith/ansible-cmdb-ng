@@ -1,3 +1,6 @@
+from ansiblecmdb_ng.sink import SinkResult
+
+
 HOST_TABLE_SCHEMA = """DROP TABLE IF EXISTS hosts;
 CREATE TABLE hosts (
     name VARCHAR(255),
@@ -90,5 +93,22 @@ def render_sql_inventory(inventory):
     return "\n\n".join(statements) + "\n"
 
 
+def render_sql_inventory_result(inventory):
+    content = render_sql_inventory(inventory)
+    return SinkResult(
+        kind="sql",
+        content=content,
+        metadata={
+            "host_count": inventory.metadata.host_count,
+            "statement_count": len(inventory.hosts) + 2,
+        },
+        warnings=(),
+    )
+
+
 def render_sql_sink(sink_context):
-    return render_sql_inventory(sink_context.inventory)
+    return render_sql_sink_result(sink_context).content
+
+
+def render_sql_sink_result(sink_context):
+    return render_sql_inventory_result(sink_context.inventory)

@@ -600,6 +600,8 @@ Audit status:
   very long simple-text cells in the split overview table, with an explicit
   post-init layout settle so the initial page load matches the later
   sort/toggle behavior
+- the HTML overview disk-usage bars now omit noisy `/snap/*` mounts and sort
+  the remaining mounts alphabetically so the column is easier to scan
 - the split HTML overview now also exposes a synced top horizontal scrollbar
   and a sticky header row, so wide tables remain navigable without scrolling to
   the bottom of long host lists first

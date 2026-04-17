@@ -523,7 +523,9 @@ class UtilityTestCase(unittest.TestCase):
                     "swap": {"used": 1024, "total": 2048},
                 },
                 "ansible_mounts": [
+                    {"mount": "/var", "size_total": 4 * 1073741824, "size_available": 1 * 1073741824},
                     {"mount": "/", "size_total": 10 * 1073741824, "size_available": 3 * 1073741824},
+                    {"mount": "/snap/core/17272", "size_total": 1 * 1073741824, "size_available": 0},
                     {"mount": "/data", "size_total": 0, "size_available": 0},
                     {"size_total": 1, "size_available": 0},
                 ],
@@ -563,6 +565,13 @@ class UtilityTestCase(unittest.TestCase):
                     "used_percent": 0,
                     "detail_used": 0,
                     "detail_total": 0,
+                },
+                {
+                    "mount": "/var",
+                    "sort_used": "0.750000",
+                    "used_percent": 75.0,
+                    "detail_used": 3.0,
+                    "detail_total": 4.0,
                 },
             ],
         )

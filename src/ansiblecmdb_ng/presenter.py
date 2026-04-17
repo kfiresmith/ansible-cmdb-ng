@@ -438,12 +438,27 @@ def host_swap_usage_bar(host):
     return _usage_bar(used, total, 1024.0)
 
 
+def _disk_usage_mounts(host):
+    mounts = _facts(host).get('ansible_mounts', [])
+    if not isinstance(mounts, list):
+        return []
+
+    visible_mounts = []
+    for mount in mounts:
+        if not isinstance(mount, dict):
+            continue
+        mount_name = mount.get('mount')
+        if not mount_name or mount_name.startswith('/snap/'):
+            continue
+        visible_mounts.append(mount)
+
+    return sorted(visible_mounts, key=lambda mount: mount.get('mount', ''))
+
+
 def host_disk_usage_bars(host):
     usage_bars = []
-    for mount in _facts(host).get('ansible_mounts', []):
+    for mount in _disk_usage_mounts(host):
         mount_name = mount.get('mount')
-        if not mount_name:
-            continue
 
         size_total = mount.get('size_total', 0) or 0
         size_available = mount.get('size_available', 0) or 0

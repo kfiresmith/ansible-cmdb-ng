@@ -670,6 +670,8 @@ Audit status:
 - the internal GitLab URLs in `setup.py`, `version.py`, and Debian packaging
   metadata are now pointed at the public GitHub repository:
   `https://github.com/kfiresmith/ansible-cmdb-ng.git`
+- the Debian copyright metadata no longer carries the stale predecessor-project
+  author attribution line that did not accurately describe this maintained fork
 - the generated `egg-info` metadata should not be hand-edited; it will refresh
   automatically after the source metadata points at the public repository
 - the shipped HTML templates currently use `--whoi-*` CSS custom property names;

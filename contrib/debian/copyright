@@ -3,7 +3,6 @@ Upstream-Name: ansible-cmdb-ng
 Source: https://github.com/kfiresmith/ansible-cmdb-ng.git
 
 Files: *
-Copyright: 2015 Ferry Boender <ferry.boender@gmail.com>
 License: GPL-3.0+
 
 License: GPL-3.0+

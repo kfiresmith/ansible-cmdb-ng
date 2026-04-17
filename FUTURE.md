@@ -606,6 +606,8 @@ Audit status:
   sort/toggle behavior
 - the HTML overview disk-usage bars now omit noisy `/snap/*` mounts and sort
   the remaining mounts alphabetically so the column is easier to scan
+- the `PhysDisk size` overview column now also omits `loop*` devices, and the
+  default visible overview columns now include both `Comment` and `Ext ID`
 - the split HTML overview now also exposes a synced top horizontal scrollbar
   and a sticky header row, so wide tables remain navigable without scrolling to
   the bottom of long host lists first

@@ -644,6 +644,22 @@ class UtilityTestCase(unittest.TestCase):
             ["sda: 100.00 GB", "sdb: 200.00 GB"],
         )
 
+    def testPresenterOmitsLoopDevicesFromPhysdiskSizes(self):
+        host = {
+            "ansible_facts": {
+                "ansible_devices": {
+                    "loop0": {"size": "63.00 MB"},
+                    "sda": {"size": "100.00 GB"},
+                    "loop1": {"size": "74.00 MB"},
+                    "nvme0n1": {"size": "2.00 TB"},
+                }
+            }
+        }
+        self.assertEqual(
+            host_physdisk_sizes(host),
+            ["nvme0n1: 2.00 TB", "sda: 100.00 GB"],
+        )
+
     def testPresenterBuildsNetworkRowsAndInterfaceDetails(self):
         host = {
             "ansible_facts": {
@@ -1629,6 +1645,36 @@ class RenderTestCase(unittest.TestCase):
         self.assertIn("function settleOverviewLayout()", output)
         self.assertIn("textLength >= 96", output)
         self.assertIn("table.columns.adjust().draw(false);", output)
+
+    def testHtmlFancySplitDefaultsCommentAndExtIdVisible(self):
+        renderer = Render("html_fancy_split", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output = renderer.render(
+                {
+                    "example.local": {
+                        "name": "example.local",
+                        "hostvars": {"comment": "note", "ext_id": "srv-1"},
+                        "groups": set(),
+                        "ansible_facts": {"ansible_hostname": "example"},
+                    }
+                },
+                {
+                    "version": "test",
+                    "output_dir": tmpdir,
+                    "data_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+                    "lib_dir": fixture("..", "src", "ansiblecmdb_ng", "data"),
+                    "log": logging.getLogger(__name__),
+                    "local_js": "1",
+                    "columns": None,
+                    "exclude_columns": None,
+                    "cust_cols": [],
+                },
+            )
+            self.assertIsNone(output)
+            with open(os.path.join(tmpdir, "index.html"), encoding="utf8") as fh:
+                overview = fh.read()
+        self.assertIn('"comment": true,', overview)
+        self.assertIn('"ext_id": true,', overview)
 
     def testMarkdownSplitRespectsOutputDirParam(self):
         renderer = Render("markdown_split", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])

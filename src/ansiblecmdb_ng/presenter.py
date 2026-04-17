@@ -176,7 +176,11 @@ def host_physdisk_sizes(host):
     devices = _facts(host).get('ansible_devices', {})
     if not isinstance(devices, dict):
         return []
-    return ['{0}: {1}'.format(name, info.get('size', '')) for name, info in sorted(devices.items())]
+    return [
+        '{0}: {1}'.format(name, info.get('size', ''))
+        for name, info in sorted(devices.items())
+        if not str(name).startswith('loop')
+    ]
 
 
 def host_ipv4_network_rows(host):

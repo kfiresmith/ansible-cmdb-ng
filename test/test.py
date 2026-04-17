@@ -33,7 +33,9 @@ from ansiblecmdb_ng.normalized import (
     normalized_host_summaries,
 )
 from ansiblecmdb_ng.sink import SinkContext, SinkResult, build_sink_context
+from ansiblecmdb_ng.sinks.base import BaseSink
 from ansiblecmdb_ng.sinks.sql import (
+    SQLSink,
     render_sql_inventory,
     render_sql_inventory_result,
     render_sql_sink,
@@ -1313,6 +1315,7 @@ class UtilityTestCase(unittest.TestCase):
             ),
         )
         self.assertIn("INSERT INTO hosts", result.content)
+        self.assertEqual(result.kind, "sql")
 
     def testSqlSinkConsumesSinkContext(self):
         hosts = {
@@ -1335,6 +1338,22 @@ class UtilityTestCase(unittest.TestCase):
         }
         sink = build_sink_context(hosts, {})
         result = render_sql_sink_result(sink)
+        self.assertEqual(result.kind, "sql")
+        self.assertEqual(result.metadata["host_count"], 1)
+        self.assertEqual(result.metadata["statement_count"], 3)
+        self.assertIn("'app.local'", result.content)
+
+    def testSqlSinkImplementsBaseSinkContract(self):
+        self.assertTrue(issubclass(SQLSink, BaseSink))
+
+    def testSqlSinkWriteHostsUsesSinkContract(self):
+        hosts = {
+            "app.local": {
+                "name": "app.local",
+                "ansible_facts": {},
+            }
+        }
+        result = SQLSink().write_hosts(hosts, {})
         self.assertEqual(result.kind, "sql")
         self.assertEqual(result.metadata["host_count"], 1)
         self.assertEqual(result.metadata["statement_count"], 3)

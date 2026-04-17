@@ -1,3 +1,4 @@
+from ansiblecmdb_ng.sinks.base import BaseSink
 from ansiblecmdb_ng.sink import SinkResult
 
 
@@ -87,28 +88,35 @@ def _render_host_insert(summary):
 
 
 def render_sql_inventory(inventory):
-    statements = [HOST_TABLE_SCHEMA.rstrip()]
-    for dataset in inventory.hosts:
-        statements.append(_render_host_insert(dataset.summary))
-    return "\n\n".join(statements) + "\n"
+    return SQLSink().write_inventory(inventory).content
 
 
 def render_sql_inventory_result(inventory):
-    content = render_sql_inventory(inventory)
-    return SinkResult(
-        kind="sql",
-        content=content,
-        metadata={
-            "host_count": inventory.metadata.host_count,
-            "statement_count": len(inventory.hosts) + 2,
-        },
-        warnings=(),
-    )
+    return SQLSink().write_inventory(inventory)
 
 
 def render_sql_sink(sink_context):
-    return render_sql_sink_result(sink_context).content
+    return SQLSink().write_context(sink_context).content
 
 
 def render_sql_sink_result(sink_context):
-    return render_sql_inventory_result(sink_context.inventory)
+    return SQLSink().write_context(sink_context)
+
+
+class SQLSink(BaseSink):
+    kind = "sql"
+
+    def write_inventory(self, inventory):
+        statements = [HOST_TABLE_SCHEMA.rstrip()]
+        for dataset in inventory.hosts:
+            statements.append(_render_host_insert(dataset.summary))
+        content = "\n\n".join(statements) + "\n"
+        return SinkResult(
+            kind=self.kind,
+            content=content,
+            metadata={
+                "host_count": inventory.metadata.host_count,
+                "statement_count": len(inventory.hosts) + 2,
+            },
+            warnings=(),
+        )

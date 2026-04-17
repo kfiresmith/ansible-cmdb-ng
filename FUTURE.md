@@ -597,7 +597,8 @@ Audit status:
   now matches DataTables wording directly without extra prefix text
 - the split overview now switches to an internal table-body scroll region on
   shorter viewports so the sticky control/header stack does not occlude the top
-  visible rows while still staying pinned in place
+  visible rows while still staying pinned in place, without adding a large
+  reserved gap on taller screens
 - wide overview values such as long DNS CNAME lists now wrap within table cells
   instead of rendering as one enormous unbroken line, using a max-width cap on
   very long simple-text cells in the split overview table, with an explicit

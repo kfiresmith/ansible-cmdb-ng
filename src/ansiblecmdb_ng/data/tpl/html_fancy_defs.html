@@ -419,6 +419,8 @@ def static_asset_text(data_dir, *parts):
         --host-overview-sticky-top: 0px;
         --host-overview-toolbar-offset: 0px;
         --host-overview-scrollbar-offset: 0px;
+        --host-overview-body-offset: 0px;
+        --host-overview-body-max-height: none;
         margin-top: 24px;
         margin-left: 0;
         padding: 18px 18px 8px 18px;
@@ -496,6 +498,8 @@ def static_asset_text(data_dir, *parts):
         overflow-x: auto !important;
         overflow-y: visible !important;
         -webkit-overflow-scrolling: touch;
+        padding-top: var(--host-overview-body-offset);
+        box-sizing: border-box;
       }
 
       #host_overview table,
@@ -975,6 +979,15 @@ def static_asset_text(data_dir, *parts):
           overflow-x: auto;
         }
       }
+
+      @media (max-height: 900px) {
+        #host_overview_shell .dataTables_scrollBody {
+          overflow-y: auto !important;
+          max-height: var(--host-overview-body-max-height);
+          padding-top: 0;
+          overscroll-behavior: contain;
+        }
+      }
     </style>
     <!-- DataTables assets -->
     % if local_js is False:
@@ -1165,6 +1178,7 @@ def static_asset_text(data_dir, *parts):
       document.getElementById('host_overview_tbl_wrapper');
     var topScroller = document.getElementById('host_overview_top_scroller');
     var topScrollerInner = document.getElementById('host_overview_top_scroller_inner');
+    var headWrap = document.querySelector('#host_overview_tbl_wrapper .dataTables_scrollHead');
     var header = document.querySelector('header');
     var colToggles = document.getElementById('col_toggles');
     var toolbar = document.getElementById('host_overview_toolbar');
@@ -1194,11 +1208,25 @@ def static_asset_text(data_dir, *parts):
       }
     }
 
+    var toolbarHeight = (toolbar && toolbar.offsetHeight) ? toolbar.offsetHeight : 0;
+    var scrollbarHeight = (topScroller.style.display !== 'none') ? topScroller.offsetHeight : 0;
+    var headWrapHeight = (headWrap && headWrap.offsetHeight) ? headWrap.offsetHeight : 0;
+
+    var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+    var compactViewport = viewportHeight > 0 && viewportHeight <= 900;
+
     topScrollerInner.style.width = wrapper.scrollWidth + 'px';
     topScroller.style.display = wrapper.scrollWidth > wrapper.clientWidth ? 'block' : 'none';
     shell.style.setProperty('--host-overview-sticky-top', stickyTop + 'px');
-    shell.style.setProperty('--host-overview-toolbar-offset', ((toolbar && toolbar.offsetHeight) ? toolbar.offsetHeight : 0) + 'px');
-    shell.style.setProperty('--host-overview-scrollbar-offset', ((topScroller.style.display !== 'none') ? topScroller.offsetHeight : 0) + 'px');
+    shell.style.setProperty('--host-overview-toolbar-offset', toolbarHeight + 'px');
+    shell.style.setProperty('--host-overview-scrollbar-offset', scrollbarHeight + 'px');
+    shell.style.setProperty('--host-overview-body-offset', compactViewport ? '0px' : (stickyTop + toolbarHeight + scrollbarHeight + headWrapHeight + 8) + 'px');
+    shell.style.setProperty(
+      '--host-overview-body-max-height',
+      compactViewport
+        ? Math.max(220, viewportHeight - stickyTop - toolbarHeight - scrollbarHeight - headWrapHeight - 48) + 'px'
+        : 'none'
+    );
     topScroller.scrollLeft = wrapper.scrollLeft;
   }
 

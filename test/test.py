@@ -34,6 +34,12 @@ from ansiblecmdb_ng.normalized import (
 )
 from ansiblecmdb_ng.sink import SinkContext, SinkResult, build_sink_context
 from ansiblecmdb_ng.sinks.base import BaseSink
+from ansiblecmdb_ng.sinks.postgres import (
+    PostgresConnectionParams,
+    PostgresImportOptions,
+    PostgresSink,
+    write_postgres,
+)
 from ansiblecmdb_ng.sinks.sql import (
     SQLSink,
     render_sql_inventory,
@@ -1358,6 +1364,61 @@ class UtilityTestCase(unittest.TestCase):
         self.assertEqual(result.metadata["host_count"], 1)
         self.assertEqual(result.metadata["statement_count"], 3)
         self.assertIn("'app.local'", result.content)
+
+    def testPostgresSinkImplementsBaseSinkContract(self):
+        self.assertTrue(issubclass(PostgresSink, BaseSink))
+
+    def testPostgresSinkReturnsDryRunPlan(self):
+        hosts = {
+            "app.local": {
+                "name": "app.local",
+                "groups": {"prod", "db"},
+                "ansible_facts": {
+                    "ansible_interfaces": ["eth0"],
+                    "ansible_mounts": [{"mount": "/", "size_total": 1, "size_available": 1}],
+                },
+            }
+        }
+        result = write_postgres(
+            normalize_inventory(hosts),
+            PostgresConnectionParams(host="db.example.org", dbname="cmdb", user="cmdb_ingest", schema="ansible_cmdb"),
+            PostgresImportOptions(import_label="nightly-prod", upsert_mode="merge", dry_run=True),
+        )
+        self.assertEqual(result.kind, "postgres")
+        self.assertIn("PostgreSQL import dry run", result.content)
+        self.assertIn("Schema: ansible_cmdb", result.content)
+        self.assertEqual(result.metadata["host_count"], 1)
+        self.assertEqual(result.metadata["group_count"], 2)
+        self.assertEqual(result.metadata["interface_count"], 1)
+        self.assertEqual(result.metadata["mount_count"], 1)
+        self.assertTrue(result.metadata["dry_run"])
+        self.assertEqual(result.metadata["connection"]["schema"], "ansible_cmdb")
+        self.assertEqual(len(result.warnings), 1)
+        self.assertEqual(result.warnings[0].code, "dry_run_only")
+
+    def testPostgresSinkWriteHostsUsesBaseContract(self):
+        hosts = {
+            "app.local": {
+                "name": "app.local",
+                "ansible_facts": {},
+            }
+        }
+        sink = PostgresSink(
+            PostgresConnectionParams(dsn="postgresql://cmdb_ingest@db.example.org/cmdb", schema="ansible_cmdb"),
+            PostgresImportOptions(import_label="manual", dry_run=True),
+        )
+        result = sink.write_hosts(hosts, {})
+        self.assertEqual(result.kind, "postgres")
+        self.assertTrue(result.metadata["connection"]["dsn_configured"])
+        self.assertEqual(result.metadata["connection"]["schema"], "ansible_cmdb")
+        self.assertEqual(result.metadata["import_label"], "manual")
+
+    def testPostgresSinkRejectsLiveWritesForNow(self):
+        with self.assertRaises(NotImplementedError):
+            PostgresSink(
+                PostgresConnectionParams(dsn="postgresql://cmdb_ingest@db.example.org/cmdb"),
+                PostgresImportOptions(dry_run=False),
+            ).write_inventory(normalize_inventory({"app.local": {"name": "app.local", "ansible_facts": {}}}))
 
     def testSqlNativeRendererUsesPythonSinkModule(self):
         tpl_dir = [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")]

@@ -26,7 +26,7 @@ durable place that shows both what is already done and what still needs work.
 | `P2` | [Align HTML templates with WHOI brand kit](#align-html-templates-with-whoi-brand-kit) | Completed |
 | `Phase A` | [Build a normalized export foundation](#phase-a-normalized-export-foundation) | Partially completed |
 | `Phase B` | [Introduce a pluggable sink layer](#phase-b-pluggable-sink-layer) | Partially completed |
-| `Phase C` | [Add a PostgreSQL writer](#phase-c-postgresql-writer) | Not started |
+| `Phase C` | [Add a PostgreSQL writer](#phase-c-postgresql-writer) | Partially completed |
 | `Phase D` | [Shape the schema for Django](#phase-d-schema-shaped-for-django) | Not started |
 | `Phase E` | [Build the Django frontend](#phase-e-django-frontend) | Not started |
 
@@ -910,7 +910,8 @@ What is still incomplete:
 
 - static renderers still mostly read raw `hosts` directly even though the sink
   context is now available
-- there is still no first-class non-template PostgreSQL sink implementation
+- there is still no live-write PostgreSQL sink implementation; the current
+  PostgreSQL sink is dry-run planning only
 - CLI sink selection and destination-specific APIs do not exist yet
 
 #### Phase C: PostgreSQL writer
@@ -942,7 +943,24 @@ Recommended operational requirements:
 
 Status:
 
-- not started
+- partially completed
+
+Audit status:
+
+- `ansiblecmdb_ng.sinks.postgres` now exists as a first destination-oriented
+  PostgreSQL sink module with:
+  - `PostgresConnectionParams`
+  - `PostgresImportOptions`
+  - `PostgresSink`
+  - `write_postgres(...)`
+- the PostgreSQL sink currently operates in dry-run planning mode and returns a
+  structured `SinkResult` with:
+  - host/group/interface/mount counts
+  - import label and upsert mode
+  - sanitized connection metadata
+  - an explicit warning that live network writes are not implemented yet
+- `test/test.py` now covers dry-run PostgreSQL sink planning, `write_hosts(...)`
+  contract behavior, and the current rejection of non-dry-run/live-write mode
 
 #### Phase D: schema shaped for Django
 

@@ -675,6 +675,8 @@ Audit status:
   author attribution line that did not accurately describe this maintained fork
 - the generated `egg-info` metadata should not be hand-edited; it will refresh
   automatically after the source metadata points at the public repository
+- the generated `src/ansible_cmdb_ng.egg-info/PKG-INFO` metadata has now been
+  refreshed from source configuration and points at the public GitHub homepage
 - the shipped HTML templates now use neutral `--brand-*` CSS custom property
   names while preserving the same palette and styling
 - `test/test.py` now asserts those neutral `--brand-*` names directly

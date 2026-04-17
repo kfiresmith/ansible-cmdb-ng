@@ -142,7 +142,13 @@ src/ansiblecmdb_ng/data/tpl/markdown_split.py
 src/ansiblecmdb_ng/data/tpl/markdown_split_detail.tpl
 src/ansiblecmdb_ng/data/tpl/markdown_split_overview.tpl
 src/ansiblecmdb_ng/data/tpl/sql.tpl
+src/ansiblecmdb_ng/data/tpl/sql_native.py
 src/ansiblecmdb_ng/data/tpl/txt_table.tpl
 src/ansiblecmdb_ng/data/tpl/__pycache__/html_fancy_split.cpython-312.pyc
 src/ansiblecmdb_ng/data/tpl/__pycache__/markdown_split.cpython-312.pyc
+src/ansiblecmdb_ng/data/tpl/__pycache__/sql_native.cpython-312.pyc
+src/ansiblecmdb_ng/sinks/__init__.py
+src/ansiblecmdb_ng/sinks/base.py
+src/ansiblecmdb_ng/sinks/postgres.py
+src/ansiblecmdb_ng/sinks/sql.py
 test/test.py

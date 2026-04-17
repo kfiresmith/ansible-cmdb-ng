@@ -2,7 +2,7 @@ Metadata-Version: 2.1
 Name: ansible-cmdb-ng
 Version: 0.dev0+master
 Summary: Generate CMDB-style reports from Ansible fact gathering output
-Home-page: https://gitlab-internal.whoi.edu/information-services/is-linux/ansible-cmdb-ng
+Home-page: https://github.com/kfiresmith/ansible-cmdb-ng.git
 Author: ansible-cmdb-ng contributors
 License: GPLv3
 Classifier: Development Status :: 5 - Production/Stable

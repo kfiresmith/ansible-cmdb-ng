@@ -1523,7 +1523,9 @@ class RenderTestCase(unittest.TestCase):
         self.assertIn('content: "↕";', output)
         self.assertIn('content: "↗";', output)
         self.assertIn("function markLongOverviewCells()", output)
+        self.assertIn("function settleOverviewLayout()", output)
         self.assertIn("textLength >= 96", output)
+        self.assertIn("table.columns.adjust().draw(false);", output)
 
     def testMarkdownSplitRespectsOutputDirParam(self):
         renderer = Render("markdown_split", [fixture("..", "src", "ansiblecmdb_ng", "data", "tpl")])
